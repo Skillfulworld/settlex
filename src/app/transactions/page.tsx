@@ -1,13 +1,19 @@
 "use client";
 
 /**
- * Activity page — reads USDC Transfer events directly from Arc Mainnet RPC.
- * No auth, no Supabase. Works as soon as wallet is connected.
- * Check-in events from SettleXPoints contract are also shown.
+ * Activity page — the connected wallet's decoded history on Arc Mainnet
+ * (sends, receives, swaps, bridges, approvals, points) via /api/zerion/transactions.
+ *
+ * If that route is unavailable (no key, rate limit, upstream error) the page
+ * falls back to reading USDC Transfer + check-in events directly from the Arc RPC,
+ * so Activity never goes blank. No auth, no Supabase.
  */
 
-import { useState, useEffect, useCallback } from 'react';
-import { Search, ReceiptText, Loader2, RefreshCw, ExternalLink, ArrowUpRight, ArrowDownLeft, Zap } from 'lucide-react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import {
+  Search, ReceiptText, Loader2, RefreshCw, ExternalLink,
+  ArrowUpRight, ArrowDownLeft, Zap, Repeat2, Link2, ShieldCheck,
+} from 'lucide-react';
 import PageLayout from '@/components/PageLayout';
 import { useWallet } from '@/context/WalletContext';
 
@@ -28,6 +34,36 @@ interface Tx {
   counterpart: string;
   timestamp: number;
   blockNumber: string;
+}
+
+/** One row on the page, from either Zerion or the RPC fallback */
+type Kind = 'send' | 'receive' | 'swap' | 'bridge' | 'points' | 'approve' | 'other';
+interface Row {
+  hash: string;
+  kind: Kind;
+  title: string;
+  detail: string;
+  amountLabel: string;
+  amountDir: 'out' | 'in' | 'none';
+  timestamp: number;
+  failed: boolean;
+}
+
+function legacyToRow(tx: Tx): Row {
+  if (tx.type === 'checkin') {
+    return { hash: tx.hash, kind: 'points', title: 'Points', detail: 'Daily check-in', amountLabel: '', amountDir: 'none', timestamp: tx.timestamp, failed: false };
+  }
+  const isSend = tx.type === 'send';
+  return {
+    hash: tx.hash,
+    kind: isSend ? 'send' : 'receive',
+    title: isSend ? 'Sent' : 'Received',
+    detail: `${isSend ? 'To' : 'From'} ${shortAddr(tx.counterpart)}`,
+    amountLabel: `${isSend ? '-' : '+'}${tx.amount} USDC`,
+    amountDir: isSend ? 'out' : 'in',
+    timestamp: tx.timestamp,
+    failed: false,
+  };
 }
 
 async function rpc(method: string, params: unknown[]) {
@@ -156,37 +192,43 @@ async function fetchTransactions(wallet: string): Promise<Tx[]> {
   return [...txMap.values()].sort((a, b) => b.timestamp - a.timestamp);
 }
 
-const TYPE_CONFIG = {
-  send:    { label: 'Sent',      bg: 'bg-red-50',        text: 'text-red-600',     icon: ArrowUpRight   },
-  receive: { label: 'Received',  bg: 'bg-green-50',      text: 'text-green-600',   icon: ArrowDownLeft  },
-  checkin: { label: 'Check-in',  bg: 'bg-[#EFF6FF]',     text: 'text-[#3B82F6]',  icon: Zap            },
+const KIND_CONFIG: Record<Kind, { bg: string; text: string; icon: typeof Zap }> = {
+  send:    { bg: 'bg-red-50',    text: 'text-red-600',    icon: ArrowUpRight  },
+  receive: { bg: 'bg-green-50',  text: 'text-green-600',  icon: ArrowDownLeft },
+  swap:    { bg: 'bg-[#EDEBFF]', text: 'text-[#6D5DF6]',  icon: Repeat2       },
+  bridge:  { bg: 'bg-[#E0F2FE]', text: 'text-[#0284C7]',  icon: Link2         },
+  points:  { bg: 'bg-[#EFF6FF]', text: 'text-[#3B82F6]',  icon: Zap           },
+  approve: { bg: 'bg-[#F3F4F6]', text: 'text-[#6B7280]',  icon: ShieldCheck   },
+  other:   { bg: 'bg-[#F3F4F6]', text: 'text-[#6B7280]',  icon: ReceiptText   },
 };
 
-function TxRow({ tx }: { tx: Tx }) {
-  const cfg = TYPE_CONFIG[tx.type] ?? TYPE_CONFIG.send;
+function TxRow({ tx }: { tx: Row }) {
+  const cfg = KIND_CONFIG[tx.kind] ?? KIND_CONFIG.other;
   const Icon = cfg.icon;
   const date = tx.timestamp
     ? new Date(tx.timestamp * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
     : '—';
 
   return (
-    <div className="flex items-center justify-between px-4 py-3.5 border-b border-[#F3F4F6] last:border-0">
+    <div className="flex items-center justify-between gap-3 px-4 py-3.5 border-b border-[#F3F4F6] last:border-0">
       <div className="flex items-center gap-3 min-w-0">
         <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${cfg.bg} ${cfg.text}`}>
           <Icon className="h-4 w-4" />
         </div>
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-[#1C1C1E]">{cfg.label}</p>
+          <p className="text-sm font-semibold text-[#1C1C1E]">
+            {tx.title}
+            {tx.failed && <span className="ml-2 rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-red-600">Failed</span>}
+          </p>
           <p className="truncate text-xs text-[#9CA3AF]">
-            {tx.type === 'checkin' ? 'Daily check-in reward' : tx.type === 'send' ? `To ${shortAddr(tx.counterpart)}` : `From ${shortAddr(tx.counterpart)}`}
-            {' · '}{date}
+            {tx.detail}{tx.detail ? ' · ' : ''}{date}
           </p>
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-2">
-        {tx.amount && (
-          <span className={`text-sm font-bold ${tx.type === 'send' ? 'text-[#1C1C1E]' : 'text-green-600'}`}>
-            {tx.type === 'send' ? '-' : '+'}{tx.amount} USDC
+        {tx.amountLabel && (
+          <span className={`text-right text-sm font-bold ${tx.amountDir === 'in' ? 'text-green-600' : 'text-[#1C1C1E]'}`}>
+            {tx.amountLabel}
           </span>
         )}
         <a
@@ -194,6 +236,7 @@ function TxRow({ tx }: { tx: Tx }) {
           target="_blank"
           rel="noopener noreferrer"
           className="text-[#D1D5DB] hover:text-[#3B82F6] transition-colors"
+          aria-label="View on explorer"
         >
           <ExternalLink className="h-3.5 w-3.5" />
         </a>
@@ -205,40 +248,93 @@ function TxRow({ tx }: { tx: Tx }) {
 export default function TransactionsHistoryPage() {
   const { walletAddress, isConnected } = useWallet();
 
-  const [transactions, setTransactions] = useState<Tx[]>([]);
+  const [transactions, setTransactions] = useState<Row[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [source, setSource] = useState<'zerion' | 'rpc'>('zerion');
   const [searchTerm, setSearchTerm] = useState('');
   const [filter, setFilter] = useState('All');
   const [loadError, setLoadError] = useState<string | null>(null);
+  const walletRef = useRef<string | null>(null);
 
-  const filters = ['All', 'Sent', 'Received', 'Check-in'];
+  const filters = ['All', 'Sent', 'Received', 'Swaps', 'Bridge', 'Points', 'Approvals'];
+
+  // Fetch one page from Zerion via our server route. Throws on any failure so the caller can fall back.
+  const fetchZerion = useCallback(async (wallet: string, after?: string) => {
+    const qs = new URLSearchParams({ address: wallet });
+    if (after) qs.set('after', after);
+    const res = await fetch(`/api/zerion/transactions?${qs.toString()}`);
+    if (!res.ok) throw new Error(`zerion ${res.status}`);
+    return (await res.json()) as { items: Row[]; next: string | null };
+  }, []);
 
   const load = useCallback(async () => {
     if (!walletAddress) return;
+    const wallet = walletAddress;
+    walletRef.current = wallet;
     setIsLoading(true);
     setLoadError(null);
     try {
-      const txs = await fetchTransactions(walletAddress);
-      setTransactions(txs);
+      try {
+        const page = await fetchZerion(wallet);
+        if (walletRef.current !== wallet) return; // wallet changed mid-request
+        setTransactions(page.items);
+        setNextCursor(page.next);
+        setSource('zerion');
+      } catch {
+        // Fallback: read recent USDC + check-in events straight from the Arc RPC
+        const txs = await fetchTransactions(wallet);
+        if (walletRef.current !== wallet) return;
+        setTransactions(txs.map(legacyToRow));
+        setNextCursor(null);
+        setSource('rpc');
+      }
     } catch (err) {
       console.error('tx load error', err);
-      setLoadError('Could not load transactions. Check your connection.');
+      if (walletRef.current === wallet) setLoadError('Could not load transactions. Check your connection.');
     } finally {
-      setIsLoading(false);
+      if (walletRef.current === wallet) setIsLoading(false);
     }
-  }, [walletAddress]);
+  }, [walletAddress, fetchZerion]);
+
+  const loadMore = useCallback(async () => {
+    if (!walletAddress || !nextCursor || isLoadingMore) return;
+    const wallet = walletAddress;
+    setIsLoadingMore(true);
+    try {
+      const page = await fetchZerion(wallet, nextCursor);
+      if (walletRef.current !== wallet) return;
+      setTransactions(prev => {
+        const seen = new Set(prev.map(t => t.hash));
+        return [...prev, ...page.items.filter(t => !seen.has(t.hash))];
+      });
+      setNextCursor(page.next);
+    } catch {
+      setLoadError('Could not load more. Try again in a moment.');
+    } finally {
+      setIsLoadingMore(false);
+    }
+  }, [walletAddress, nextCursor, isLoadingMore, fetchZerion]);
 
   useEffect(() => {
     if (isConnected && walletAddress) load();
-    else setTransactions([]);
+    else {
+      walletRef.current = null;
+      setTransactions([]);
+      setNextCursor(null);
+    }
   }, [isConnected, walletAddress]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const filterMap: Record<string, Tx['type']> = { Sent: 'send', Received: 'receive', 'Check-in': 'checkin' };
+  const filterMap: Record<string, Kind> = {
+    Sent: 'send', Received: 'receive', Swaps: 'swap', Bridge: 'bridge', Points: 'points', Approvals: 'approve',
+  };
   const filtered = transactions.filter(tx => {
-    if (filter !== 'All' && tx.type !== filterMap[filter]) return false;
+    if (filter === 'All' && tx.kind === 'approve') return false; // approvals have their own chip
+    if (filter !== 'All' && tx.kind !== filterMap[filter]) return false;
     if (!searchTerm) return true;
     const q = searchTerm.toLowerCase();
-    return tx.hash.toLowerCase().includes(q) || tx.counterpart.toLowerCase().includes(q);
+    return tx.hash.toLowerCase().includes(q) || tx.detail.toLowerCase().includes(q) || tx.title.toLowerCase().includes(q);
   });
 
   return (
@@ -308,10 +404,31 @@ export default function TransactionsHistoryPage() {
                     <ReceiptText className="h-7 w-7" />
                   </div>
                   <p className="font-semibold text-[#1C1C1E]">No transactions yet</p>
-                  <p className="text-sm text-[#6B7280] mt-1">Your USDC sends, receives, and check-ins appear here.</p>
+                  <p className="text-sm text-[#6B7280] mt-1">Your sends, receives, swaps, bridges and points activity appear here.</p>
                 </div>
               )}
             </div>
+
+            {nextCursor && !isLoading && filter === 'All' && !searchTerm && (
+              <div className="mt-4 text-center">
+                <button
+                  onClick={loadMore}
+                  disabled={isLoadingMore}
+                  className="inline-flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-5 py-2 text-sm font-semibold text-[#6B7280] shadow-sm disabled:opacity-50"
+                >
+                  {isLoadingMore && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  Load more
+                </button>
+              </div>
+            )}
+
+            {!isLoading && transactions.length > 0 && (
+              <p className="mt-3 text-center text-[11px] text-[#9CA3AF]">
+                {source === 'zerion'
+                  ? 'Activity on Arc Mainnet, powered by Zerion.'
+                  : 'Showing recent activity (last 24 hours) read directly from Arc.'}
+              </p>
+            )}
 
             {walletAddress && (
               <div className="mt-4 text-center">
