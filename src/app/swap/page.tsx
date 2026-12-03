@@ -315,7 +315,7 @@ export default function SwapPage() {
   return (
     <PageLayout brandSide="left" swapMode={mode}>
     <div className="bg-[#F0F1F5] px-4 py-3 lg:py-4 pb-28 lg:pb-4 relative overflow-hidden" suppressHydrationWarning>
-      <div className="mx-auto flex max-w-md flex-col gap-4 lg:gap-4">
+      <div className="mx-auto flex max-w-md flex-col gap-3 lg:gap-3">
 
         {/* Swap / Bridge toggle with decorative shapes alongside the labels */}
         <div className="relative flex rounded-2xl bg-white p-1 shadow-sm">
@@ -390,10 +390,10 @@ export default function SwapPage() {
 
         {/* Main swap card */}
         {step !== 'success' && (
-          <div className="rounded-3xl bg-white p-3 lg:p-4 shadow-sm space-y-1">
+          <div className="rounded-3xl bg-white p-3 lg:p-3.5 shadow-sm">
 
             {/* You Pay */}
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <span className="text-sm font-medium text-[#6B7280]">You Pay</span>
                 {isConnected && balanceIn !== null && (
@@ -418,27 +418,27 @@ export default function SwapPage() {
                     if (step === 'quoted') setStep('idle');
                   }
                 }}
-                className="w-full bg-transparent text-3xl font-bold tabular-nums text-[#111827] outline-none placeholder:text-[#D1D5DB] disabled:opacity-50"
+                className="w-full bg-transparent text-2xl font-bold tabular-nums text-[#111827] outline-none placeholder:text-[#D1D5DB] disabled:opacity-50"
                 style={{ letterSpacing: '-0.02em' }}
               />
               <TokenDropdown value={tokenIn} onChange={v => { setTokenIn(v); setQuote(null); setStep('idle'); }} exclude={tokenOut} disabled={busy} />
             </div>
 
-            {/* Flip arrow */}
-            <div className="flex justify-center py-0.5">
+            {/* Flip arrow — overlaps the gap between the two boxes to save height */}
+            <div className="relative z-10 -my-1.5 flex justify-center">
               <button
                 onClick={handleFlip}
                 disabled={busy}
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F0F1F5] text-[#6D5DF6] transition-colors hover:bg-[#EDEBFF] disabled:opacity-40"
+                className="flex h-7 w-7 items-center justify-center rounded-full bg-[#F0F1F5] text-[#6D5DF6] ring-4 ring-white transition-colors hover:bg-[#EDEBFF] disabled:opacity-40"
               >
                 <ArrowDown className="h-4 w-4" />
               </button>
             </div>
 
             {/* You Receive */}
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <span className="text-sm font-medium text-[#6B7280]">You Receive</span>
-              <div className="text-3xl font-bold tabular-nums text-[#111827]" style={{ letterSpacing: '-0.02em' }}>
+              <div className="text-2xl font-bold tabular-nums text-[#111827]" style={{ letterSpacing: '-0.02em' }}>
                 {quote ? fmt(quote.netAmountOut, quote.outDecimals) : '0.00'}
               </div>
               <TokenDropdown value={tokenOut} onChange={v => { setTokenOut(v); setQuote(null); setStep('idle'); }} exclude={tokenIn} disabled={busy} />
@@ -446,28 +446,20 @@ export default function SwapPage() {
 
             {/* Quote details */}
             {quote && (
-              <div className="mt-4 rounded-2xl bg-[#F9FAFB] px-4 py-3 space-y-1.5 text-xs text-[#6B7280]">
-                <div className="flex justify-between">
-                  <span>Estimated output</span>
-                  <span className="font-semibold text-[#111827]">{fmt(quote.netAmountOut, quote.outDecimals)} {tokenOut}</span>
-                </div>
+              <div className="mt-2 rounded-xl bg-[#F9FAFB] px-3 py-2 space-y-1 text-[11px] leading-tight text-[#6B7280]">
                 {quote.platformFeeBips > 0 && (
-                  <div className="flex justify-between">
+                  <div className="flex justify-between gap-3">
                     <span>Platform fee ({(quote.platformFeeBips / 100).toFixed(2)}%)</span>
                     <span className="font-semibold text-[#111827]">{fmt(quote.platformFeeAmount, quote.outDecimals)} {tokenOut}</span>
                   </div>
                 )}
-                <div className="flex justify-between">
-                  <span>Minimum received (0.5% slippage)</span>
+                <div className="flex justify-between gap-3">
+                  <span>Min. received (0.5% slippage)</span>
                   <span className="font-semibold text-[#111827]">{fmt(quote.minNetAmountOut, quote.outDecimals)} {tokenOut}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span>Pool fee tier</span>
-                  <span className="font-semibold text-[#111827]">{(quote.fee / 10000).toFixed(2)}%</span>
-                </div>
-                <div className="flex justify-between">
+                <div className="flex justify-between gap-3">
                   <span>Route</span>
-                  <span className="font-semibold text-[#111827]">Uniswap V3 · Arc Mainnet</span>
+                  <span className="font-semibold text-[#111827]">Uniswap V3 · {(quote.fee / 10000).toFixed(2)}% pool</span>
                 </div>
               </div>
             )}
