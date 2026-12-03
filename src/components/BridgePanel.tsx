@@ -83,7 +83,7 @@ function ChainDropdown({
   }, [open]);
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-1">
       <span className="text-sm font-medium text-[#6B7280]">{label}</span>
       <div className="relative" ref={ref}>
         <button
@@ -429,7 +429,7 @@ export default function BridgePanel() {
   return (
     <div className="space-y-2">
       {/* Main card */}
-      <div className="rounded-3xl bg-white p-2.5 lg:p-3 shadow-sm space-y-1.5">
+      <div className="rounded-3xl bg-white p-2.5 lg:p-3 shadow-sm space-y-1">
 
         {/* Chain selectors */}
         <ChainDropdown label="From" value={srcChain} onChange={v => { setSrcChain(v); }} exclude={dstChain} disabled={busy} />
@@ -476,12 +476,12 @@ export default function BridgePanel() {
           />
         </div>
 
-        {/* Flip button */}
-        <div className="flex justify-center py-0">
+        {/* Flip button — overlaps the gap between the two boxes to save height */}
+        <div className="relative z-10 -my-1 flex justify-center">
           <button
             onClick={handleFlip}
             disabled={busy}
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F0F1F5] text-[#6D5DF6] transition-colors hover:bg-[#EDEBFF] disabled:opacity-40"
+            className="flex h-7 w-7 items-center justify-center rounded-full bg-[#F0F1F5] text-[#6D5DF6] ring-4 ring-white transition-colors hover:bg-[#EDEBFF] disabled:opacity-40"
           >
             <ArrowDown className="h-4 w-4" />
           </button>
@@ -490,19 +490,21 @@ export default function BridgePanel() {
         <ChainDropdown label="To" value={dstChain} onChange={v => setDstChain(v)} exclude={srcChain} disabled={busy} />
 
         {/* Amount received estimate */}
-        <div className="space-y-1">
-          <span className="text-sm font-medium text-[#6B7280]">You Receive (est.)</span>
+        <div className="space-y-0.5">
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-sm font-medium text-[#6B7280]">You Receive (est.)</span>
+            <span className="text-[11px] text-[#9CA3AF]">USDC · 1:1 minus CCTP fees · ~8-20s</span>
+          </div>
           <div className="text-2xl font-bold tabular-nums text-[#111827]" style={{ letterSpacing: '-0.02em' }}>
             {amount && parseFloat(amount) > 0 ? parseFloat(amount).toFixed(2) : '0.00'}
           </div>
-          <p className="text-xs text-[#9CA3AF]">USDC · 1:1 minus CCTP fees (~8-20s fast mode)</p>
           {hasFee && feeCfg && (
-            <div className="mt-1 space-y-0.5 rounded-xl bg-[#F9FAFB] px-3 py-2 text-xs text-[#6B7280]">
-              <div className="flex justify-between">
-                <span>Platform fee ({(feeCfg.bips / 100).toFixed(2)}%, added on top)</span>
+            <div className="mt-1 space-y-0.5 rounded-xl bg-[#F9FAFB] px-3 py-1.5 text-[11px] leading-tight text-[#6B7280]">
+              <div className="flex justify-between gap-3">
+                <span>Platform fee ({(feeCfg.bips / 100).toFixed(2)}%, on top)</span>
                 <span className="font-semibold text-[#111827]">{feeStr} USDC</span>
               </div>
-              <div className="flex justify-between">
+              <div className="flex justify-between gap-3">
                 <span>Total from your wallet</span>
                 <span className="font-semibold text-[#111827]">{totalDebit} USDC</span>
               </div>
@@ -569,7 +571,7 @@ export default function BridgePanel() {
         </div>
 
       {/* Footer */}
-      <p className="text-center text-xs text-[#9CA3AF]">
+      <p className="text-center text-[11px] text-[#9CA3AF]">
         Powered by Circle CCTP V2. Real funds — transactions are irreversible.
       </p>
     </div>

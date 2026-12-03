@@ -250,7 +250,7 @@ export const WalletHeader = () => {
       )}
       <button
         onClick={() => connectWallet()}
-        className="rounded-full bg-[#6D5DF6] px-5 py-3 font-semibold text-white shadow-[0_10px_24px_rgba(109,93,246,0.18)] transition-all duration-200 active:scale-[0.98]"
+        className="whitespace-nowrap rounded-full bg-[#6D5DF6] px-4 py-2 text-[13px] font-semibold text-white shadow-[0_8px_20px_rgba(109,93,246,0.18)] transition-all duration-200 active:scale-[0.98] lg:px-5 lg:py-3 lg:text-base lg:shadow-[0_10px_24px_rgba(109,93,246,0.18)]"
         disabled={isConnecting}
       >
         {isConnecting ? 'Connecting...' : 'Connect Wallet'}
