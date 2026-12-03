@@ -13,6 +13,7 @@ import {
   Copy, AlertCircle, Loader2, RefreshCw, Zap,
 } from 'lucide-react';
 import { AppKit } from '@circle-fin/app-kit';
+import { getBridgeFeeConfig, bridgeFee, maxAfterFee, toMicro, fromMicro } from '@/lib/bridgeFee';
 import { createViemAdapterFromProvider } from '@circle-fin/adapter-viem-v2';
 import type { EIP1193Provider } from 'viem';
 import { useWallet } from '@/context/WalletContext';
@@ -181,6 +182,14 @@ export default function BridgePanel() {
   );
   const busy = uiStep === 'bridging';
 
+  // Platform fee (absolute USDC, added on top of the amount)
+  const feeCfg = getBridgeFeeConfig();
+  const feeStr = feeCfg ? bridgeFee(amount, feeCfg.bips) : '0.000000';
+  const hasFee = !!feeCfg && toMicro(feeStr) > BigInt(0);
+  const totalDebit = hasFee ? fromMicro(toMicro(amount) + toMicro(feeStr)) : null;
+  const overBalance =
+    hasFee && usdcBalance !== null && srcChain === 'Arc' && toMicro(amount) + toMicro(feeStr) > toMicro(usdcBalance);
+
   // Fetch USDC balance on source chain (Arc only — other chains not supported via this RPC)
   const fetchBalance = useCallback(async () => {
     if (!walletAddress || !isConnected) { setUsdcBalance(null); return; }
@@ -312,6 +321,10 @@ export default function BridgePanel() {
         from: { adapter, chain: srcChain },
         to:   { adapter, chain: dstChain },
         amount: amount,
+        // Platform fee: added on top of the amount, paid in USDC on the source chain
+        ...(feeCfg && hasFee
+          ? { config: { customFee: { value: feeStr, recipientAddress: feeCfg.recipient } } }
+          : {}),
         // Forwarding service not used — user signs the mint tx themselves
       });
 
@@ -442,7 +455,7 @@ export default function BridgePanel() {
             {isConnected && usdcBalance !== null && (
               <button
                 className="text-xs font-semibold text-[#6D5DF6]"
-                onClick={() => setAmount(usdcBalance)}
+                onClick={() => setAmount(feeCfg ? maxAfterFee(usdcBalance, feeCfg.bips) : usdcBalance)}
                 disabled={busy}
               >
                 Balance: {usdcBalance} USDC · Max
@@ -483,6 +496,21 @@ export default function BridgePanel() {
             {amount && parseFloat(amount) > 0 ? parseFloat(amount).toFixed(2) : '0.00'}
           </div>
           <p className="text-xs text-[#9CA3AF]">USDC · 1:1 minus CCTP fees (~8-20s fast mode)</p>
+          {hasFee && feeCfg && (
+            <div className="mt-1 space-y-0.5 rounded-xl bg-[#F9FAFB] px-3 py-2 text-xs text-[#6B7280]">
+              <div className="flex justify-between">
+                <span>Platform fee ({(feeCfg.bips / 100).toFixed(2)}%, added on top)</span>
+                <span className="font-semibold text-[#111827]">{feeStr} USDC</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Total from your wallet</span>
+                <span className="font-semibold text-[#111827]">{totalDebit} USDC</span>
+              </div>
+            </div>
+          )}
+          {overBalance && (
+            <p className="text-xs font-semibold text-red-600">Amount plus fee is more than your balance. Use Max.</p>
+          )}
         </div>
 
 
@@ -524,7 +552,7 @@ export default function BridgePanel() {
           ) : (
             <button
               onClick={handleBridge}
-              disabled={!amount || parseFloat(amount) <= 0 || srcChain === dstChain}
+              disabled={!amount || parseFloat(amount) <= 0 || srcChain === dstChain || !!overBalance}
               className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#6D5DF6] py-3 text-sm font-semibold text-white shadow-sm disabled:opacity-40 overflow-hidden"
             >
               <RefreshCw className="h-4 w-4 shrink-0" />
