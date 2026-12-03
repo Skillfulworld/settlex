@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createPublicClient, http, parseUnits, type Hex } from 'viem';
 import { arc } from 'viem/chains';
+import { getSwapFeeConfig, feeOf } from '@/lib/swapFee';
 
 // Arc Mainnet public RPC (Arc Studio does not provision an RPC proxy for Arc Mainnet in this project)
 const ARC_RPC = 'https://rpc.mainnet.arc.io'; // arc-studio-allow-onchain-literal
@@ -123,6 +124,13 @@ export async function POST(request: NextRequest) {
   const slippageBps = 50;
   const minAmountOut = (bestAmountOut * BigInt(10000 - slippageBps)) / BigInt(10000);
 
+  // Platform fee (taken from the output token, inside the same transaction)
+  const feeCfg = getSwapFeeConfig();
+  const feeBips = feeCfg?.bips ?? 0;
+  const feeAmount = feeOf(bestAmountOut, feeBips);
+  const netAmountOut = bestAmountOut - feeAmount;
+  const minNetAmountOut = minAmountOut - feeOf(minAmountOut, feeBips);
+
   return NextResponse.json({
     fromToken,
     toToken,
@@ -133,6 +141,10 @@ export async function POST(request: NextRequest) {
     amountIn: amountIn.toString(),
     amountOut: bestAmountOut.toString(),
     minAmountOut: minAmountOut.toString(),
+    platformFeeBips: feeBips,
+    platformFeeAmount: feeAmount.toString(),
+    netAmountOut: netAmountOut.toString(),
+    minNetAmountOut: minNetAmountOut.toString(),
     fee: bestFee,
     slippageBps,
     userAddress,

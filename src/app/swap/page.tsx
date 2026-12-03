@@ -16,6 +16,7 @@ import {
 } from 'viem';
 import { arc } from 'viem/chains';
 import { useWallet } from '@/context/WalletContext';
+import { ROUTER_FEE_ABI, encodeFeeSwapCalls } from '@/lib/swapFee';
 
 // ─── Arc Mainnet constants ────────────────────────────────────────────────────
 const ARC_RPC      = 'https://rpc.mainnet.arc.io';           // arc-studio-allow-onchain-literal
@@ -60,6 +61,8 @@ type Quote = {
   tokenInAddress: Hex; tokenOutAddress: Hex;
   inDecimals: number; outDecimals: number;
   amountIn: string; amountOut: string; minAmountOut: string;
+  platformFeeBips: number; platformFeeAmount: string;
+  netAmountOut: string; minNetAmountOut: string;
   fee: number;
 };
 
@@ -249,23 +252,50 @@ export default function SwapPage() {
         setStep('swapping');
       }
 
-      // 4. Execute swap on Arc via SwapRouter02.exactInputSingle
-      const swapHash = await walletClient.writeContract({
-        address: ROUTER,
-        abi: ROUTER_ABI,
-        functionName: 'exactInputSingle',
-        args: [{
-          tokenIn:           quote.tokenInAddress,
-          tokenOut:          quote.tokenOutAddress,
-          fee:               quote.fee,
-          recipient:         account,
-          amountIn:          amountInBig,
-          amountOutMinimum:  BigInt(quote.minAmountOut),
-          sqrtPriceLimitX96: BigInt(0),
-        }],
-        account,
-        maxFeePerGas: parseUnits('20', 9), // Arc minimum 20 gwei
-      });
+      // 4. Execute swap on Arc via SwapRouter02
+      //    With a platform fee: multicall([exactInputSingle → router, sweepTokenWithFee → user + fee wallet])
+      //    Without: direct exactInputSingle to the user.
+      const feeBips = Number(env.feeBips ?? 0);
+      const feeRecipient = env.feeRecipient as Hex | null;
+      const useFee = feeBips > 0 && !!feeRecipient && quote.platformFeeBips === feeBips;
+
+      const swapHash = useFee
+        ? await walletClient.writeContract({
+            address: ROUTER,
+            abi: ROUTER_FEE_ABI,
+            functionName: 'multicall',
+            args: [
+              BigInt(env.deadline),
+              encodeFeeSwapCalls({
+                tokenIn:      quote.tokenInAddress,
+                tokenOut:     quote.tokenOutAddress,
+                poolFee:      quote.fee,
+                amountIn:     amountInBig,
+                minAmountOut: BigInt(quote.minAmountOut),
+                user:         account,
+                feeBips,
+                feeRecipient: feeRecipient as Hex,
+              }),
+            ],
+            account,
+            maxFeePerGas: parseUnits('20', 9), // Arc minimum 20 gwei
+          })
+        : await walletClient.writeContract({
+            address: ROUTER,
+            abi: ROUTER_ABI,
+            functionName: 'exactInputSingle',
+            args: [{
+              tokenIn:           quote.tokenInAddress,
+              tokenOut:          quote.tokenOutAddress,
+              fee:               quote.fee,
+              recipient:         account,
+              amountIn:          amountInBig,
+              amountOutMinimum:  BigInt(quote.minAmountOut),
+              sqrtPriceLimitX96: BigInt(0),
+            }],
+            account,
+            maxFeePerGas: parseUnits('20', 9), // Arc minimum 20 gwei
+          });
 
       await publicClient.waitForTransactionReceipt({ hash: swapHash });
       setTxHash(swapHash);
@@ -409,7 +439,7 @@ export default function SwapPage() {
             <div className="space-y-2">
               <span className="text-sm font-medium text-[#6B7280]">You Receive</span>
               <div className="text-3xl font-bold tabular-nums text-[#111827]" style={{ letterSpacing: '-0.02em' }}>
-                {quote ? fmt(quote.amountOut, quote.outDecimals) : '0.00'}
+                {quote ? fmt(quote.netAmountOut, quote.outDecimals) : '0.00'}
               </div>
               <TokenDropdown value={tokenOut} onChange={v => { setTokenOut(v); setQuote(null); setStep('idle'); }} exclude={tokenIn} disabled={busy} />
             </div>
@@ -419,14 +449,20 @@ export default function SwapPage() {
               <div className="mt-4 rounded-2xl bg-[#F9FAFB] px-4 py-3 space-y-1.5 text-xs text-[#6B7280]">
                 <div className="flex justify-between">
                   <span>Estimated output</span>
-                  <span className="font-semibold text-[#111827]">{fmt(quote.amountOut, quote.outDecimals)} {tokenOut}</span>
+                  <span className="font-semibold text-[#111827]">{fmt(quote.netAmountOut, quote.outDecimals)} {tokenOut}</span>
                 </div>
+                {quote.platformFeeBips > 0 && (
+                  <div className="flex justify-between">
+                    <span>Platform fee ({(quote.platformFeeBips / 100).toFixed(2)}%)</span>
+                    <span className="font-semibold text-[#111827]">{fmt(quote.platformFeeAmount, quote.outDecimals)} {tokenOut}</span>
+                  </div>
+                )}
                 <div className="flex justify-between">
                   <span>Minimum received (0.5% slippage)</span>
-                  <span className="font-semibold text-[#111827]">{fmt(quote.minAmountOut, quote.outDecimals)} {tokenOut}</span>
+                  <span className="font-semibold text-[#111827]">{fmt(quote.minNetAmountOut, quote.outDecimals)} {tokenOut}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span>Fee tier</span>
+                  <span>Pool fee tier</span>
                   <span className="font-semibold text-[#111827]">{(quote.fee / 10000).toFixed(2)}%</span>
                 </div>
                 <div className="flex justify-between">

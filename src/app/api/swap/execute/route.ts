@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { parseUnits, type Hex } from 'viem';
+import { getSwapFeeConfig } from '@/lib/swapFee';
 
 // Arc Mainnet — Uniswap V3 SwapRouter02, verified 2026-09-14 from @uniswap/sdk-core ARC_ADDRESSES
 const SWAP_ROUTER_02 = '0x53BF6B0684Ec7eF91e1387Da3D1a1769bC5A6F77' as Hex; // arc-studio-allow-onchain-literal
@@ -63,6 +64,9 @@ export async function POST(request: NextRequest) {
     deadline: deadline.toString(),
     recipient: userAddress,
     sqrtPriceLimitX96: '0',
+    // Platform fee: null/0 means a direct swap with no fee
+    feeBips: getSwapFeeConfig()?.bips ?? 0,
+    feeRecipient: getSwapFeeConfig()?.recipient ?? null,
     chain: 'Arc',
   });
 }

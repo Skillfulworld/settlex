@@ -11,7 +11,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 const ARC_RPC = 'https://rpc.mainnet.arc.io'; // arc-studio-allow-onchain-literal
 const USDC_ADDRESS = '0x3600000000000000000000000000000000000000'; // arc-studio-allow-onchain-literal
-const SWAP_ROUTER  = '0x53BF6B06b6E764b8f48D3CabBE8d07ee16dF5D6E'; // arc-studio-allow-onchain-literal — Uniswap V3 SwapRouter02 on Arc Mainnet
+const SWAP_ROUTER  = '0x53BF6B0684Ec7eF91e1387Da3D1a1769bC5A6F77'; // arc-studio-allow-onchain-literal — Uniswap V3 SwapRouter02 on Arc Mainnet
 
 // Transfer(address indexed from, address indexed to, uint256 value)
 const TRANSFER_TOPIC = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef'; // arc-studio-allow-onchain-literal
@@ -50,8 +50,24 @@ async function checkSwapped(wallet: string): Promise<boolean> {
       fromBlock: from, toBlock: to,
     }]),
   ]);
-  return (Array.isArray(asRecipient) && asRecipient.length > 0) ||
-         (Array.isArray(asSender) && asSender.length > 0);
+  if ((Array.isArray(asRecipient) && asRecipient.length > 0) ||
+      (Array.isArray(asSender) && asSender.length > 0)) {
+    return true;
+  }
+
+  // Swaps made with the platform fee pay the router first (recipient = router),
+  // so match those by the transaction sender instead.
+  const viaRouter = await rpc<{ transactionHash: string }[]>('eth_getLogs', [{
+    topics: [SWAP_TOPIC, null, padAddress(SWAP_ROUTER)],
+    fromBlock: from, toBlock: to,
+  }]);
+  if (!Array.isArray(viaRouter) || viaRouter.length === 0) return false;
+
+  const hashes = Array.from(new Set(viaRouter.map(l => l.transactionHash))).slice(-60);
+  const txs = await Promise.all(
+    hashes.map(h => rpc<{ from?: string } | null>('eth_getTransactionByHash', [h]).catch(() => null)),
+  );
+  return txs.some(t => t?.from?.toLowerCase() === wallet.toLowerCase());
 }
 
 async function checkSent(wallet: string): Promise<boolean> {
