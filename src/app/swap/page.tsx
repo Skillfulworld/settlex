@@ -17,6 +17,7 @@ import {
 import { arc } from 'viem/chains';
 import { useWallet } from '@/context/WalletContext';
 import { ROUTER_FEE_ABI, encodeFeeSwapCalls } from '@/lib/swapFee';
+import { PEACH_ROUTER_V2, PEACH_MIN_SECS_LEFT, assertPeachTx, peachSecsLeft, type PeachQuote } from '@/lib/peach';
 
 // ─── Arc Mainnet constants ────────────────────────────────────────────────────
 const ARC_RPC      = 'https://rpc.mainnet.arc.io';           // arc-studio-allow-onchain-literal
@@ -135,20 +136,50 @@ export default function SwapPage() {
   const [amountIn, setAmountIn] = useState('');
   const [step,     setStep]     = useState<Step>('idle');
   const [quote,    setQuote]    = useState<Quote | null>(null);
+  const [peach,    setPeach]    = useState<PeachQuote | null>(null);
+  const [route,    setRoute]    = useState<'uniswap' | 'peach'>('uniswap');
+  const [notice,   setNotice]   = useState<string | null>(null);
   const [txHash,   setTxHash]   = useState<string | null>(null);
   const [errMsg,   setErrMsg]   = useState<string | null>(null);
   const [copied,   setCopied]   = useState(false);
   const [balanceIn, setBalanceIn] = useState<string | null>(null);
+  const [balanceInRaw, setBalanceInRaw] = useState<bigint | null>(null);
 
+  const clearQuotes = () => { setQuote(null); setPeach(null); setNotice(null); };
 
   const tokenInMeta  = TOKEN_LIST.find(t => t.symbol === tokenIn)!;
   const tokenOutMeta = TOKEN_LIST.find(t => t.symbol === tokenOut)!;
   const isOnArc = chainId && (chainId.toLowerCase() === '0x13b2' || chainId === '5042');
   const busy = step === 'quoting' || step === 'approving' || step === 'swapping';
 
+  // The route the user is looking at (Peach if chosen and available, otherwise Uniswap)
+  const bestRoute: 'uniswap' | 'peach' | null =
+    quote && peach ? (BigInt(peach.netOut) > BigInt(quote.netAmountOut) ? 'peach' : 'uniswap') : null;
+  const sel =
+    route === 'peach' && peach
+      ? {
+          net: peach.netOut, fee: peach.feeAmount, feeBips: peach.feeBips, min: peach.minNetOut,
+          decimals: tokenOutMeta.decimals, label: 'Peach aggregator',
+        }
+      : quote
+        ? {
+            net: quote.netAmountOut, fee: quote.platformFeeAmount, feeBips: quote.platformFeeBips,
+            min: quote.minNetAmountOut, decimals: quote.outDecimals,
+            label: `Uniswap V3 · ${(quote.fee / 10000).toFixed(2)}% pool`,
+          }
+        : null;
+
+  // 25 / 50 / 75% of the available balance of the token being paid
+  const fillPercent = (pct: number) => {
+    if (balanceInRaw === null || balanceInRaw <= BigInt(0)) return;
+    setAmountIn(formatUnits((balanceInRaw * BigInt(pct)) / BigInt(100), tokenInMeta.decimals));
+    clearQuotes();
+    if (step === 'quoted' || step === 'error') setStep('idle');
+  };
+
   // Fetch balance of tokenIn on Arc Mainnet
   useEffect(() => {
-    if (!walletAddress || !isConnected) { setBalanceIn(null); return; }
+    if (!walletAddress || !isConnected) { setBalanceIn(null); setBalanceInRaw(null); return; }
     let cancelled = false;
     (async () => {
       try {
@@ -159,8 +190,8 @@ export default function SwapPage() {
           functionName: 'balanceOf',
           args: [walletAddress as Hex],
         });
-        if (!cancelled) setBalanceIn(fmt(raw, tokenInMeta.decimals));
-      } catch { if (!cancelled) setBalanceIn('0.00'); }
+        if (!cancelled) { setBalanceIn(fmt(raw, tokenInMeta.decimals)); setBalanceInRaw(raw); }
+      } catch { if (!cancelled) { setBalanceIn('0.00'); setBalanceInRaw(null); } }
     })();
     return () => { cancelled = true; };
   }, [walletAddress, isConnected, tokenIn]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -168,36 +199,119 @@ export default function SwapPage() {
   const handleFlip = () => {
     setTokenIn(tokenOut);
     setTokenOut(tokenIn);
-    setQuote(null);
+    clearQuotes();
     if (step === 'quoted') setStep('idle');
   };
 
   const handleReset = () => {
-    setStep('idle'); setQuote(null); setTxHash(null);
+    setStep('idle'); clearQuotes(); setTxHash(null);
     setErrMsg(null); setAmountIn('');
   };
 
   // ── Get Quote ───────────────────────────────────────────────────────────────
   const handleGetQuote = async () => {
     if (!walletAddress || !amountIn || parseFloat(amountIn) <= 0) return;
-    setStep('quoting'); setErrMsg(null); setQuote(null);
+    setStep('quoting'); setErrMsg(null); clearQuotes();
     try {
-      const res  = await fetch('/api/swap/quote', {
+      const body = JSON.stringify({ fromToken: tokenIn, toToken: tokenOut, amount: amountIn, userAddress: walletAddress });
+      const post = (url: string) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+      // Ask both routes at once. Peach is optional: if it fails, Uniswap works exactly as before.
+      const [uniRes, peachRes] = await Promise.allSettled([
+        post('/api/swap/quote').then(async r => ({ ok: r.ok, status: r.status, data: await r.json() })),
+        post('/api/swap/peach').then(r => r.json()),
+      ]);
+      const uni = uniRes.status === 'fulfilled' && uniRes.value.ok ? (uniRes.value.data as Quote) : null;
+      const pq = peachRes.status === 'fulfilled' && peachRes.value?.available ? (peachRes.value.quote as PeachQuote) : null;
+
+      if (!uni && !pq) {
+        const msg = uniRes.status === 'fulfilled'
+          ? (uniRes.value.data?.error ?? `Quote failed (${uniRes.value.status}).`)
+          : 'Network error. Please try again.';
+        setErrMsg(msg); setStep('error'); return;
+      }
+      setQuote(uni); setPeach(pq);
+      setRoute(pq && (!uni || BigInt(pq.netOut) > BigInt(uni.netAmountOut)) ? 'peach' : 'uniswap');
+      setStep('quoted');
+    } catch { setErrMsg('Network error. Please try again.'); setStep('error'); }
+  };
+
+  // Re-ask Peach when its prepared transaction is about to expire; the user must confirm the new numbers.
+  const refreshPeach = async () => {
+    if (!walletAddress) return;
+    try {
+      const res = await fetch('/api/swap/peach', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ fromToken: tokenIn, toToken: tokenOut, amount: amountIn, userAddress: walletAddress }),
       });
       const data = await res.json();
-      if (!res.ok) { setErrMsg(data.error ?? `Quote failed (${res.status}).`); setStep('error'); return; }
-      setQuote(data as Quote);
+      if (data?.available) {
+        setPeach(data.quote as PeachQuote);
+        setNotice('Peach prices were refreshed. Review the new amounts, then confirm again.');
+      } else {
+        setPeach(null);
+        if (quote) { setRoute('uniswap'); setNotice('The Peach route expired, so Uniswap is selected. Review and confirm again.'); }
+        else { setErrMsg('The Peach route expired. Please get a new quote.'); setStep('error'); return; }
+      }
       setStep('quoted');
-    } catch { setErrMsg('Network error. Please try again.'); setStep('error'); }
+    } catch { setErrMsg('Could not refresh the Peach quote. Please try again.'); setStep('error'); }
+  };
+
+  // ── Execute swap through Peach (approve exact amount → send Peach's prepared transaction) ──
+  const handlePeachSwap = async () => {
+    if (!peach || !walletProvider?.request || !walletAddress) return;
+    setErrMsg(null); setNotice(null);
+    try {
+      assertPeachTx(peach, walletAddress);
+      if (!isOnArc) {
+        setStep('swapping');
+        const result = await switchToArcMainnet();
+        if (!result.ok) { setErrMsg(result.error ?? 'Could not switch to Arc Mainnet.'); setStep('error'); return; }
+      }
+      if (peachSecsLeft(peach) < PEACH_MIN_SECS_LEFT) { await refreshPeach(); return; }
+
+      const account = walletAddress as Hex;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const walletClient = createWalletClient({ chain: arc, transport: custom(walletProvider as any), account });
+      const publicClient = createPublicClient({ chain: arc, transport: http(ARC_RPC) }); // arc-studio-allow-onchain-literal
+      const amountInBig = BigInt(peach.amountIn);
+
+      const allowance = await publicClient.readContract({
+        address: tokenInMeta.address, abi: erc20Abi, functionName: 'allowance', args: [account, PEACH_ROUTER_V2],
+      });
+      if (allowance < amountInBig) {
+        setStep('approving');
+        const approveHash = await walletClient.writeContract({
+          address: tokenInMeta.address, abi: erc20Abi, functionName: 'approve',
+          args: [PEACH_ROUTER_V2, amountInBig], account,
+          maxFeePerGas: parseUnits('20', 9), // Arc minimum 20 gwei
+        });
+        await publicClient.waitForTransactionReceipt({ hash: approveHash });
+        // Approvals take time: if the prepared swap is about to expire, refresh and confirm again.
+        if (peachSecsLeft(peach) < PEACH_MIN_SECS_LEFT) { await refreshPeach(); return; }
+      }
+
+      setStep('swapping');
+      const swapHash = await walletClient.sendTransaction({
+        to: peach.tx.to, data: peach.tx.data, value: BigInt(0), account, chain: arc,
+        maxFeePerGas: parseUnits('20', 9), // Arc minimum 20 gwei
+      });
+      const receipt = await publicClient.waitForTransactionReceipt({ hash: swapHash });
+      if (receipt.status !== 'success') throw new Error('The swap transaction failed on chain. No funds were swapped.');
+      setTxHash(swapHash);
+      setStep('success');
+    } catch (err: unknown) {
+      const msg = (err as Error)?.message ?? 'Swap failed.';
+      setErrMsg(msg.includes('User rejected') || msg.includes('user rejected') ? 'Transaction rejected in wallet.' : msg);
+      setStep('error');
+    }
   };
 
   // ── Execute Swap ────────────────────────────────────────────────────────────
   const handleSwap = async () => {
+    if (route === 'peach' && peach) { await handlePeachSwap(); return; }
     if (!quote || !walletProvider?.request || !walletAddress) return;
-    setErrMsg(null);
+    setErrMsg(null); setNotice(null);
 
     try {
       // 1. Ensure wallet is on Arc Mainnet
@@ -392,6 +506,23 @@ export default function SwapPage() {
         {step !== 'success' && (
           <div className="rounded-3xl bg-white p-3 lg:p-3.5 shadow-sm">
 
+            {/* Quick amount: 25 / 50 / 75% of the available balance */}
+            {isConnected && balanceInRaw !== null && balanceInRaw > BigInt(0) && (
+              <div className="mb-2 grid grid-cols-3 gap-1.5">
+                {[25, 50, 75].map(p => (
+                  <button
+                    key={p}
+                    type="button"
+                    disabled={busy}
+                    onClick={() => fillPercent(p)}
+                    className="rounded-lg bg-[#F2F3F5] py-1 text-xs font-semibold text-[#6D5DF6] transition-colors hover:bg-[#EDEBFF] disabled:opacity-40"
+                  >
+                    {p}%
+                  </button>
+                ))}
+              </div>
+            )}
+
             {/* You Pay */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
@@ -414,14 +545,14 @@ export default function SwapPage() {
                   const v = e.target.value.replace(/[^0-9.]/g, '');
                   if (v === '' || /^\d*\.?\d*$/.test(v)) {
                     setAmountIn(v);
-                    setQuote(null);
+                    clearQuotes();
                     if (step === 'quoted') setStep('idle');
                   }
                 }}
                 className="w-full bg-transparent text-2xl font-bold tabular-nums text-[#111827] outline-none placeholder:text-[#D1D5DB] disabled:opacity-50"
                 style={{ letterSpacing: '-0.02em' }}
               />
-              <TokenDropdown value={tokenIn} onChange={v => { setTokenIn(v); setQuote(null); setStep('idle'); }} exclude={tokenOut} disabled={busy} />
+              <TokenDropdown value={tokenIn} onChange={v => { setTokenIn(v); clearQuotes(); setStep('idle'); }} exclude={tokenOut} disabled={busy} />
             </div>
 
             {/* Flip arrow — overlaps the gap between the two boxes to save height */}
@@ -439,27 +570,51 @@ export default function SwapPage() {
             <div className="space-y-1.5">
               <span className="text-sm font-medium text-[#6B7280]">You Receive</span>
               <div className="text-2xl font-bold tabular-nums text-[#111827]" style={{ letterSpacing: '-0.02em' }}>
-                {quote ? fmt(quote.netAmountOut, quote.outDecimals) : '0.00'}
+                {sel ? fmt(sel.net, sel.decimals) : '0.00'}
               </div>
-              <TokenDropdown value={tokenOut} onChange={v => { setTokenOut(v); setQuote(null); setStep('idle'); }} exclude={tokenIn} disabled={busy} />
+              <TokenDropdown value={tokenOut} onChange={v => { setTokenOut(v); clearQuotes(); setStep('idle'); }} exclude={tokenIn} disabled={busy} />
             </div>
 
             {/* Quote details */}
-            {quote && (
+            {sel && (
               <div className="mt-2 rounded-xl bg-[#F9FAFB] px-3 py-2 space-y-1 text-[11px] leading-tight text-[#6B7280]">
-                {quote.platformFeeBips > 0 && (
+                {quote && peach && (
+                  <div className="grid grid-cols-2 gap-1.5 pb-1">
+                    {([
+                      { key: 'uniswap' as const, label: 'Uniswap V3', net: quote.netAmountOut },
+                      { key: 'peach' as const,   label: 'Peach',      net: peach.netOut },
+                    ]).map(r => (
+                      <button
+                        key={r.key}
+                        type="button"
+                        disabled={busy}
+                        onClick={() => { setRoute(r.key); setNotice(null); }}
+                        className={`rounded-lg border px-2 py-1.5 text-left transition-colors disabled:opacity-60 ${
+                          route === r.key ? 'border-[#6D5DF6] bg-[#EDEBFF]' : 'border-[#E5E7EB] bg-white'
+                        }`}
+                      >
+                        <span className="flex items-center justify-between gap-1">
+                          <span className="font-semibold text-[#111827]">{r.label}</span>
+                          {bestRoute === r.key && <span className="font-semibold text-green-600">Best</span>}
+                        </span>
+                        <span className="block font-semibold tabular-nums text-[#111827]">{fmt(r.net, tokenOutMeta.decimals)} {tokenOut}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {sel.feeBips > 0 && (
                   <div className="flex justify-between gap-3">
-                    <span>Platform fee ({(quote.platformFeeBips / 100).toFixed(2)}%)</span>
-                    <span className="font-semibold text-[#111827]">{fmt(quote.platformFeeAmount, quote.outDecimals)} {tokenOut}</span>
+                    <span>Platform fee ({(sel.feeBips / 100).toFixed(2)}%)</span>
+                    <span className="font-semibold text-[#111827]">{fmt(sel.fee, sel.decimals)} {tokenOut}</span>
                   </div>
                 )}
                 <div className="flex justify-between gap-3">
                   <span>Min. received (0.5% slippage)</span>
-                  <span className="font-semibold text-[#111827]">{fmt(quote.minNetAmountOut, quote.outDecimals)} {tokenOut}</span>
+                  <span className="font-semibold text-[#111827]">{fmt(sel.min, sel.decimals)} {tokenOut}</span>
                 </div>
                 <div className="flex justify-between gap-3">
                   <span>Route</span>
-                  <span className="font-semibold text-[#111827]">Uniswap V3 · {(quote.fee / 10000).toFixed(2)}% pool</span>
+                  <span className="font-semibold text-[#111827]">{sel.label}</span>
                 </div>
               </div>
             )}
@@ -475,6 +630,11 @@ export default function SwapPage() {
               <button onClick={handleReset} className="mt-1 font-semibold underline">Try again</button>
             </div>
           </div>
+        )}
+
+        {/* Notice (e.g. prices refreshed — confirm again) */}
+        {notice && step !== 'success' && (
+          <div className="rounded-2xl border border-amber-100 bg-amber-50 px-4 py-2.5 text-xs text-amber-800">{notice}</div>
         )}
 
         {/* Network warning */}
@@ -495,7 +655,7 @@ export default function SwapPage() {
               >
                 Connect Wallet
               </button>
-            ) : !quote ? (
+            ) : !sel ? (
               <button
                 onClick={handleGetQuote}
                 disabled={!amountIn || parseFloat(amountIn) <= 0 || tokenIn === tokenOut || step === 'quoting'}
@@ -512,10 +672,10 @@ export default function SwapPage() {
                 >
                   {step === 'approving' ? <><Loader2 className="h-4 w-4 animate-spin" /> Approving…</>
                    : step === 'swapping' ? <><Loader2 className="h-4 w-4 animate-spin" /> Swapping…</>
-                   : `Swap ${amountIn} ${tokenIn} → ${tokenOut}`}
+                   : `Swap ${amountIn} ${tokenIn} → ${tokenOut}${route === 'peach' && peach ? ' · Peach' : ''}`}
                 </button>
                 {!busy && (
-                  <button onClick={() => { setQuote(null); setStep('idle'); }} className="w-full text-center text-sm text-[#6B7280] underline">
+                  <button onClick={() => { clearQuotes(); setStep('idle'); }} className="w-full text-center text-sm text-[#6B7280] underline">
                     Edit / get new quote
                   </button>
                 )}
@@ -527,7 +687,7 @@ export default function SwapPage() {
         {/* Info */}
         {step !== 'success' && (
           <p className="text-center text-xs text-[#9CA3AF]">
-            Swaps execute on Arc Mainnet via Uniswap V3. Real funds — transactions are irreversible.
+            Swaps execute on Arc Mainnet via Uniswap V3 or Peach. Real funds — transactions are irreversible.
           </p>
         )}
 

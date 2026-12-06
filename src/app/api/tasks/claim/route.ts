@@ -8,6 +8,7 @@
  * Returns: { voucher: { taskId, day, nonce, sig } }
  */
 import { NextRequest, NextResponse } from 'next/server';
+import { PEACH_ROUTER_V2 } from '@/lib/peach';
 
 const ARC_RPC = 'https://rpc.mainnet.arc.io'; // arc-studio-allow-onchain-literal
 const USDC_ADDRESS = '0x3600000000000000000000000000000000000000'; // arc-studio-allow-onchain-literal
@@ -56,18 +57,32 @@ async function checkSwapped(wallet: string): Promise<boolean> {
   }
 
   // Swaps made with the platform fee pay the router first (recipient = router),
-  // so match those by the transaction sender instead.
+  // and swaps through Peach go through Peach's Execution Router, so match those
+  // by the transaction sender instead.
+  const sentByWallet = async (logs: { transactionHash: string }[] | null | undefined): Promise<boolean> => {
+    if (!Array.isArray(logs) || logs.length === 0) return false;
+    const hashes = Array.from(new Set(logs.map(l => l.transactionHash))).slice(-60);
+    const txs = await Promise.all(
+      hashes.map(h => rpc<{ from?: string } | null>('eth_getTransactionByHash', [h]).catch(() => null)),
+    );
+    return txs.some(t => t?.from?.toLowerCase() === wallet.toLowerCase());
+  };
+
   const viaRouter = await rpc<{ transactionHash: string }[]>('eth_getLogs', [{
     topics: [SWAP_TOPIC, null, padAddress(SWAP_ROUTER)],
     fromBlock: from, toBlock: to,
   }]);
-  if (!Array.isArray(viaRouter) || viaRouter.length === 0) return false;
+  if (await sentByWallet(viaRouter)) return true;
 
-  const hashes = Array.from(new Set(viaRouter.map(l => l.transactionHash))).slice(-60);
-  const txs = await Promise.all(
-    hashes.map(h => rpc<{ from?: string } | null>('eth_getTransactionByHash', [h]).catch(() => null)),
-  );
-  return txs.some(t => t?.from?.toLowerCase() === wallet.toLowerCase());
+  try {
+    const viaPeach = await rpc<{ transactionHash: string }[]>('eth_getLogs', [{
+      address: PEACH_ROUTER_V2,
+      fromBlock: from, toBlock: to,
+    }]);
+    return await sentByWallet(viaPeach);
+  } catch {
+    return false; // Peach lookup is best-effort; never block the Uniswap path
+  }
 }
 
 async function checkSent(wallet: string): Promise<boolean> {
