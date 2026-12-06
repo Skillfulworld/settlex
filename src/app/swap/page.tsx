@@ -98,7 +98,7 @@ function TokenDropdown({
         type="button"
         disabled={disabled}
         onClick={() => setOpen(o => !o)}
-        className="flex w-full items-center justify-between rounded-2xl bg-[#F2F3F5] px-4 py-2.5 text-base font-semibold text-[#1C1C1E] transition-colors hover:bg-[#E8E9EC] disabled:opacity-50"
+        className="flex w-full items-center justify-between rounded-2xl bg-[#F2F3F5] px-3.5 py-2 text-[15px] font-semibold text-[#1C1C1E] transition-colors hover:bg-[#E8E9EC] disabled:opacity-50"
       >
         <span>{value}</span>
         <ChevronDown className={`h-4 w-4 text-[#6B7280] transition-transform ${open ? 'rotate-180' : ''}`} />
@@ -428,8 +428,8 @@ export default function SwapPage() {
   // ── Render ──────────────────────────────────────────────────────────────────
   return (
     <PageLayout brandSide="left" swapMode={mode}>
-    <div className="bg-[#F0F1F5] px-4 py-3 lg:py-4 pb-28 lg:pb-4 relative overflow-hidden" suppressHydrationWarning>
-      <div className="mx-auto flex max-w-md flex-col gap-3 lg:gap-3">
+    <div className="bg-[#F0F1F5] px-4 py-2.5 lg:py-3 pb-28 lg:pb-3 relative overflow-hidden" suppressHydrationWarning>
+      <div className="mx-auto flex max-w-md flex-col gap-2.5">
 
         {/* Swap / Bridge toggle with decorative shapes alongside the labels */}
         <div className="relative flex rounded-2xl bg-white p-1 shadow-sm">
@@ -504,18 +504,18 @@ export default function SwapPage() {
 
         {/* Main swap card */}
         {step !== 'success' && (
-          <div className="rounded-3xl bg-white p-3 lg:p-3.5 shadow-sm">
+          <div className="rounded-3xl bg-white p-2.5 lg:p-3 shadow-sm">
 
             {/* Quick amount: 25 / 50 / 75% of the available balance */}
             {isConnected && balanceInRaw !== null && balanceInRaw > BigInt(0) && (
-              <div className="mb-2 grid grid-cols-3 gap-1.5">
+              <div className="mb-1.5 grid grid-cols-3 gap-1.5">
                 {[25, 50, 75].map(p => (
                   <button
                     key={p}
                     type="button"
                     disabled={busy}
                     onClick={() => fillPercent(p)}
-                    className="rounded-lg bg-[#F2F3F5] py-1 text-xs font-semibold text-[#6D5DF6] transition-colors hover:bg-[#EDEBFF] disabled:opacity-40"
+                    className="rounded-lg bg-[#F2F3F5] py-0.5 text-xs font-semibold text-[#6D5DF6] transition-colors hover:bg-[#EDEBFF] disabled:opacity-40"
                   >
                     {p}%
                   </button>
@@ -524,7 +524,7 @@ export default function SwapPage() {
             )}
 
             {/* You Pay */}
-            <div className="space-y-1.5">
+            <div className="space-y-1">
               <div className="flex items-center justify-between">
                 <span className="text-sm font-medium text-[#6B7280]">You Pay</span>
                 {isConnected && balanceIn !== null && (
@@ -567,7 +567,7 @@ export default function SwapPage() {
             </div>
 
             {/* You Receive */}
-            <div className="space-y-1.5">
+            <div className="space-y-1">
               <span className="text-sm font-medium text-[#6B7280]">You Receive</span>
               <div className="text-2xl font-bold tabular-nums text-[#111827]" style={{ letterSpacing: '-0.02em' }}>
                 {sel ? fmt(sel.net, sel.decimals) : '0.00'}
@@ -577,9 +577,9 @@ export default function SwapPage() {
 
             {/* Quote details */}
             {sel && (
-              <div className="mt-2 rounded-xl bg-[#F9FAFB] px-3 py-2 space-y-1 text-[11px] leading-tight text-[#6B7280]">
+              <div className="mt-1.5 rounded-xl bg-[#F9FAFB] px-2.5 py-1.5 space-y-0.5 text-[11px] leading-tight text-[#6B7280]">
                 {quote && peach && (
-                  <div className="grid grid-cols-2 gap-1.5 pb-1">
+                  <div className="grid grid-cols-2 gap-1.5 pb-0.5">
                     {([
                       { key: 'uniswap' as const, label: 'Uniswap V3', net: quote.netAmountOut },
                       { key: 'peach' as const,   label: 'Peach',      net: peach.netOut },
@@ -589,8 +589,12 @@ export default function SwapPage() {
                         type="button"
                         disabled={busy}
                         onClick={() => { setRoute(r.key); setNotice(null); }}
-                        className={`rounded-lg border px-2 py-1.5 text-left transition-colors disabled:opacity-60 ${
-                          route === r.key ? 'border-[#6D5DF6] bg-[#EDEBFF]' : 'border-[#E5E7EB] bg-white'
+                        className={`rounded-lg border px-2 py-1 text-left leading-tight transition-colors disabled:opacity-60 ${
+                          route === r.key
+                            ? r.key === 'peach'
+                              ? 'border-[#F7B28A] bg-gradient-to-br from-[#FFF4EC] via-[#FFE6D6] to-[#FFD3B8]'
+                              : 'border-[#6D5DF6] bg-[#EDEBFF]'
+                            : 'border-[#E5E7EB] bg-white'
                         }`}
                       >
                         <span className="flex items-center justify-between gap-1">
@@ -612,10 +616,12 @@ export default function SwapPage() {
                   <span>Min. received (0.5% slippage)</span>
                   <span className="font-semibold text-[#111827]">{fmt(sel.min, sel.decimals)} {tokenOut}</span>
                 </div>
-                <div className="flex justify-between gap-3">
-                  <span>Route</span>
-                  <span className="font-semibold text-[#111827]">{sel.label}</span>
-                </div>
+                {!(quote && peach) && (
+                  <div className="flex justify-between gap-3">
+                    <span>Route</span>
+                    <span className="font-semibold text-[#111827]">{sel.label}</span>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -647,7 +653,7 @@ export default function SwapPage() {
 
         {/* CTA */}
         {step !== 'success' && (
-          <div className="space-y-3">
+          <div className="space-y-1.5">
             {!isConnected ? (
               <button
                 onClick={() => connectWallet()}
