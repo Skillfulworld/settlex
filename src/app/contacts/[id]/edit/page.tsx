@@ -6,14 +6,22 @@ import { Button, Input, SectionHeader } from '@/components/ui';
 import { X, PencilLine } from 'lucide-react';
 
 export default function EditContactPage({ params }: { params: { id: string } }) {
-  const router = useRouter();
-  const { contacts, updateContact } = useContacts();
+  const { contacts, isLoaded } = useContacts();
   const contact = contacts.find((c: any) => c.id === params.id);
 
-  if (!contact) notFound();
+  // Contacts load a moment after the page opens: wait instead of showing a 404
+  if (!contact) {
+    if (!isLoaded) return <div className="min-h-screen bg-[var(--md-sys-color-background)]" />;
+    notFound();
+  }
+  return <EditContactForm contact={contact} />;
+}
 
+function EditContactForm({ contact }: { contact: any }) {
+  const router = useRouter();
+  const { updateContact } = useContacts();
   const [name, setName] = useState(contact.name);
-  const [notes, setNotes] = useState(contact.notes);
+  const [notes, setNotes] = useState(contact.notes ?? '');
 
   const handleSave = () => {
     updateContact(contact.id, { name, notes });

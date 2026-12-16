@@ -9,16 +9,23 @@ import { ChevronLeft, Pencil, Trash2, ShieldCheck, Send } from 'lucide-react';
 
 export default function ContactDetailsPage({ params }: { params: { id: string } }) {
   const router = useRouter();
-  const { contacts, deleteContact, addTransaction } = useContacts();
+  const { contacts, deleteContact, addTransaction, isLoaded } = useContacts();
+  const [deleting, setDeleting] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showSendFlow, setShowSendFlow] = useState(false);
   const contact = contacts.find((c: any) => c.id === params.id);
 
-  if (!contact) notFound();
+  // Contacts load a moment after the page opens, and a deleted contact disappears
+  // before the redirect lands: show a blank screen for both, never a 404.
+  if (!contact) {
+    if (!isLoaded || deleting) return <div className="min-h-screen bg-[var(--md-sys-color-background)]" />;
+    notFound();
+  }
 
   const handleDelete = () => {
+    setDeleting(true);
+    router.replace('/contacts');
     deleteContact(contact.id);
-    router.push('/');
   };
 
   return (

@@ -149,3 +149,10 @@ export const saveLastSynced = (wallet: string, ts: number) => writeJSON(walletKe
 
 export const getAdoptedBy = (): string | null => (isBrowser() ? window.localStorage.getItem(ADOPTED_KEY) : null);
 export const markAdopted = (wallet: string) => { if (isBrowser()) window.localStorage.setItem(ADOPTED_KEY, wallet.toLowerCase()); };
+
+/** Drop repeated ids (keeps the last copy). Duplicate ids make lists render unpredictably. */
+export const dedupeById = (list: any[]): any[] => {
+  const seen = new Map<string, any>();
+  for (const c of list) seen.set(String(c?.id), c);
+  return list.filter(c => seen.get(String(c?.id)) === c);
+};

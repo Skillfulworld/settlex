@@ -36,7 +36,7 @@ function timeAgo(ts: number): string {
 export default function SettingsPage() {
   const { walletAddress, connectWallet } = useWallet();
   const { signIn } = useAuth();
-  const { syncNow, syncStatus, lastSyncedAt, canSync } = useContacts();
+  const { syncNow, syncStatus, syncMessage, lastSyncedAt, canSync } = useContacts();
   const [contactOpen, setContactOpen] = useState(false);
   const [notifications, setNotifications] = useState(true);
 
@@ -47,33 +47,39 @@ export default function SettingsPage() {
   };
 
   const contactsStatusText = !walletAddress
-    ? 'Connect your wallet to back up your contacts'
+    ? 'Connect your wallet to sync your contacts and profile'
     : !canSync
-      ? 'Sign in with your wallet to back up your contacts'
+      ? 'Sign in with your wallet to sync your contacts and profile'
       : syncStatus === 'syncing'
         ? 'Updating…'
         : syncStatus === 'error'
-          ? 'Could not update. Tap to retry'
+          ? (syncMessage ?? 'Could not update. Tap to retry')
           : lastSyncedAt
-            ? `Last updated ${timeAgo(lastSyncedAt)}`
-            : 'Back up and sync across your devices';
+            ? `Contacts and profile · updated ${timeAgo(lastSyncedAt)}`
+            : 'Sync your contacts and profile across your devices';
   const [dialog, setDialog] = useState<DialogState>(null);
   
   const [profile, setProfile] = useState({ name: 'My Profile', username: '@username', avatar: null as string | null });
 
   useEffect(() => {
     if (!walletAddress) return;
-    try {
-      const raw = localStorage.getItem(`settlex_profile_${walletAddress.toLowerCase()}`);
-      if (raw) {
-        const p = JSON.parse(raw);
-        setProfile({
-          name: p.username || 'My Profile',
-          username: p.username ? `@${p.username.replace(/^@/, '')}` : '@username',
-          avatar: p.avatar || null,
-        });
-      }
-    } catch { /* ignore */ }
+    const load = () => {
+      try {
+        const raw = localStorage.getItem(`settlex_profile_${walletAddress.toLowerCase()}`);
+        if (raw) {
+          const p = JSON.parse(raw);
+          setProfile({
+            name: p.username || 'My Profile',
+            username: p.username ? `@${p.username.replace(/^@/, '')}` : '@username',
+            avatar: p.avatar || null,
+          });
+        }
+      } catch { /* ignore */ }
+    };
+    load();
+    // A newer profile arrived from another device
+    window.addEventListener('settlex:profile-updated', load);
+    return () => window.removeEventListener('settlex:profile-updated', load);
   }, [walletAddress]);
 
   return (
@@ -104,7 +110,7 @@ export default function SettingsPage() {
         <SettingToggle title="Notifications" checked={notifications} onChange={() => setNotifications(!notifications)} />
         <SettingItem title="Language" description="English (US)" onClick={() => setDialog({ title: 'Language', message: 'Multi-language support coming soon.' })} />
 
-        <SectionHeader title="Contacts" />
+        <SectionHeader title="Account" />
         <button
           type="button"
           onClick={handleUpdateContacts}
@@ -115,7 +121,7 @@ export default function SettingsPage() {
             <RefreshCw className={`h-5 w-5 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`} />
           </div>
           <div className="flex-1">
-            <div className="font-medium text-[#1C1C1E]">Update contacts</div>
+            <div className="font-medium text-[#1C1C1E]">Update user info</div>
             <div className="text-sm text-[#6B7280]">{contactsStatusText}</div>
           </div>
           <ChevronRight className="h-5 w-5 text-[#6B7280]" />

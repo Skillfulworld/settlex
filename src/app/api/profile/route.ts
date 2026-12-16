@@ -60,10 +60,20 @@ export async function PATCH(req: NextRequest) {
     if (u.length < 2 || u.length > 32) {
       return NextResponse.json({ error: 'Username must be 2–32 characters' }, { status: 400 })
     }
-    if (!/^[a-zA-Z0-9_.-]+$/.test(u)) {
-      return NextResponse.json({ error: 'Username may only contain letters, numbers, _, ., -' }, { status: 400 })
+    if (!/^[a-zA-Z0-9 _.-]+$/.test(u)) {
+      return NextResponse.json({ error: 'Username may only contain letters, numbers, spaces, _, ., -' }, { status: 400 })
     }
     body.username = u
+  }
+
+  // Profile pictures are stored as small images (resized to 256x256 in the browser)
+  if (body.avatar_url !== undefined) {
+    if (typeof body.avatar_url !== 'string' || body.avatar_url.length > 300_000) {
+      return NextResponse.json({ error: 'Profile picture is too large' }, { status: 413 })
+    }
+    if (body.avatar_url && !/^(data:image\/(jpeg|png|webp);base64,|https:\/\/)/.test(body.avatar_url)) {
+      return NextResponse.json({ error: 'Unsupported profile picture' }, { status: 400 })
+    }
   }
 
   const updates: Record<string, string> = {}

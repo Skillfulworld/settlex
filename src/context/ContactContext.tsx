@@ -6,9 +6,13 @@ import {
   loadWalletContacts, saveWalletContacts,
   loadTombstones, saveTombstones,
   loadLastSynced, saveLastSynced,
-  getAdoptedBy, markAdopted,
+  dedupeById,
 } from '@/lib/storage';
 import { mergeContacts, type RemoteContact } from '@/lib/contactsSync';
+import {
+  decideProfileSync, profilePatchBody, readLocalProfile, writeLocalProfile,
+  PROFILE_CHANGED_EVENT, PROFILE_UPDATED_EVENT,
+} from '@/lib/profileSync';
 import { useWallet } from '@/context/WalletContext';
 import { useAuth } from '@/context/AuthContext';
 
@@ -54,22 +58,22 @@ export const ContactProvider = ({ children }: { children: React.ReactNode }) => 
   useEffect(() => {
     let list: any[] = [];
     let tombs: Record<string, number> = {};
+    let movedFromGuest = false;
     if (!walletAddress) {
-      list = loadGuestContacts();
+      list = dedupeById(loadGuestContacts());
       setLastSyncedAt(null);
     } else {
-      const own = loadWalletContacts(bucket);
-      if (own) {
-        list = own;
-      } else if (!getAdoptedBy()) {
-        // First wallet on this browser adopts the contacts saved before per-wallet storage.
+      list = dedupeById(loadWalletContacts(bucket) ?? []);
+      // Contacts saved while no wallet was connected (or kept from before per-wallet
+      // storage) move into this wallet so nothing is left behind.
+      const guest = loadGuestContacts();
+      if (guest.length > 0) {
+        const have = new Set(list.map((c) => String(c.id)));
         const stamp = now();
-        list = loadGuestContacts().map((c) => ({ ...c, updatedAt: c.updatedAt || stamp }));
-        saveWalletContacts(bucket, list);
-        markAdopted(bucket);
+        const add = guest.filter((c) => !have.has(String(c.id))).map((c) => ({ ...c, updatedAt: c.updatedAt || stamp }));
+        if (add.length > 0) { list = dedupeById([...list, ...add]); movedFromGuest = true; }
+        saveWalletContacts(bucket, list);   // write first, then clear the guest copy
         saveGuestContacts([]);
-      } else {
-        list = [];
       }
       tombs = loadTombstones(bucket);
       setLastSyncedAt(loadLastSynced(bucket));
@@ -78,6 +82,7 @@ export const ContactProvider = ({ children }: { children: React.ReactNode }) => 
     setTombstones(tombs);
     setLoadedBucket(bucket);
     setSyncStatus('idle');
+    if (movedFromGuest) setChangeTick((t) => t + 1);   // upload them soon
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [walletAddress]);
 
@@ -217,13 +222,51 @@ export const ContactProvider = ({ children }: { children: React.ReactNode }) => 
     setTransactions(nextTransactions);
   };
 
-  // ── Server sync ────────────────────────────────────────────────────────────
+  // ── Server sync (contacts + profile) ───────────────────────────────────────
+  const [syncMessage, setSyncMessage] = useState<string | null>(null);
+  const lastAttemptRef = useRef(0);
+
+  // Profile (username + picture): push this device's edits, or pull a newer copy from another device.
+  const syncProfile = async (wallet: string, auth: Record<string, string>): Promise<string | null> => {
+    const res = await fetch('/api/profile', { headers: auth, cache: 'no-store' });
+    if (res.status === 401) throw new Error('401');
+    if (!res.ok) throw new Error(`profile load failed (${res.status})`);
+    const server = await res.json();
+    const local = readLocalProfile(wallet);
+    const action = decideProfileSync(local, server);
+
+    if (action === 'push') {
+      const body = profilePatchBody(local);
+      if (Object.keys(body).length === 0) return null;
+      const put = await fetch('/api/profile', { method: 'PATCH', headers: { ...auth, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      if (put.status === 401) throw new Error('401');
+      if (put.status === 409) return 'That username is already taken. Pick another one in your profile.';
+      if (!put.ok) {
+        const j = await put.json().catch(() => ({}));
+        return typeof j.error === 'string' ? j.error : 'Could not save your profile.';
+      }
+      const saved = await put.json();
+      writeLocalProfile(wallet, { ...local, dirty: false, serverUpdatedAt: saved.updated_at ?? null });
+    } else if (action === 'pull') {
+      writeLocalProfile(wallet, {
+        username: server.username ?? local.username ?? '',
+        avatar: server.avatar_url ?? local.avatar ?? null,
+        dirty: false,
+        serverUpdatedAt: server.updated_at ?? null,
+      });
+      window.dispatchEvent(new Event(PROFILE_UPDATED_EVENT));
+    }
+    return null;
+  };
+
   const syncNow = useCallback(async (opts?: { manual?: boolean }): Promise<boolean> => {
     const myBucket = bucket;
     if (!walletAddress || !sessionToken || loadedBucket !== myBucket) return false;
     if (syncingRef.current) return false;
     syncingRef.current = true;
+    lastAttemptRef.current = now();
     setSyncStatus('syncing');
+    setSyncMessage(null);
     const auth = { Authorization: `Bearer ${sessionToken}` };
     try {
       const res = await fetch('/api/contacts', { headers: auth, cache: 'no-store' });
@@ -238,9 +281,19 @@ export const ContactProvider = ({ children }: { children: React.ReactNode }) => 
       const { contacts: remote } = (await res.json()) as { contacts: RemoteContact[] };
       if (bucketRef.current !== myBucket) return false;
 
-      const result = mergeContacts(contactsRef.current, tombsRef.current, remote);
-      if (result.changedLocal) setContacts(result.contacts);
-      setTombstones(result.tombstones);
+      const snapshotTombs = tombsRef.current;
+      const result = mergeContacts(contactsRef.current, snapshotTombs, remote);
+      if (result.changedLocal) {
+        // Re-run the merge against the very latest list so an edit made while we were
+        // talking to the server is never overwritten by an older snapshot.
+        setContacts((prev) => dedupeById(mergeContacts(prev, tombsRef.current, remote).contacts));
+      }
+      // Keep any delete the user made after the snapshot was taken
+      setTombstones((prev) => {
+        const next = { ...result.tombstones };
+        for (const [id, ts] of Object.entries(prev)) if (!(id in snapshotTombs)) next[id] = ts;
+        return next;
+      });
 
       for (let i = 0; i < result.push.length; i += 200) {
         const put = await fetch('/api/contacts', {
@@ -251,22 +304,41 @@ export const ContactProvider = ({ children }: { children: React.ReactNode }) => 
         if (!put.ok) throw new Error(`save failed (${put.status})`);
       }
 
+      // Profile: a problem here (for example a taken username) never blocks contacts
+      let profileProblem: string | null = null;
+      try {
+        profileProblem = await syncProfile(myBucket, auth);
+      } catch (err) {
+        if (err instanceof Error && err.message === '401') throw err;
+        console.error('[profile sync]', err);
+        profileProblem = 'Could not update your profile. Try again.';
+      }
+
       const ts = now();
       saveLastSynced(myBucket, ts);
       setLastSyncedAt(ts);
+      if (profileProblem) {
+        setSyncStatus('error');
+        setSyncMessage(profileProblem);
+        if (opts?.manual) addToast(profileProblem, 'error');
+        return false;
+      }
       setSyncStatus('synced');
-      if (opts?.manual) addToast('Contacts updated');
+      if (opts?.manual) addToast('User info updated');
       return true;
     } catch (err) {
       console.error('[contacts sync]', err);
       setSyncStatus('error');
-      if (opts?.manual) addToast('Could not update contacts. Try again.', 'error');
+      if (opts?.manual) addToast('Could not update. Try again.', 'error');
       return false;
     } finally {
       syncingRef.current = false;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [walletAddress, sessionToken, loadedBucket, bucket]);
+
+  const syncNowRef = useRef(syncNow);
+  syncNowRef.current = syncNow;
 
   // Once per session (per wallet + session token) after sign-in
   useEffect(() => {
@@ -278,16 +350,41 @@ export const ContactProvider = ({ children }: { children: React.ReactNode }) => 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [walletAddress, sessionToken, loadedBucket]);
 
-  // A few seconds after the user edits something
+  // A few seconds after the user edits something (contacts or profile)
   useEffect(() => {
     if (changeTick === 0 || !walletAddress || !sessionToken) return;
     const timer = setTimeout(() => {
       if (syncingRef.current) { setChangeTick((t) => t + 1); return; }
-      syncNow();
+      syncNowRef.current();
     }, 2000);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [changeTick]);
+
+  // The profile page tells us when this device saved a new profile
+  useEffect(() => {
+    const onProfileChanged = () => setChangeTick((t) => t + 1);
+    window.addEventListener(PROFILE_CHANGED_EVENT, onProfileChanged);
+    return () => window.removeEventListener(PROFILE_CHANGED_EVENT, onProfileChanged);
+  }, []);
+
+  // Pick up changes made on another device: when you come back to this tab, and once a minute while it is open
+  useEffect(() => {
+    if (!walletAddress || !sessionToken) return;
+    const tryPull = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (now() - lastAttemptRef.current < 15000) return;
+      syncNowRef.current();
+    };
+    window.addEventListener('focus', tryPull);
+    document.addEventListener('visibilitychange', tryPull);
+    const interval = setInterval(tryPull, 60000);
+    return () => {
+      window.removeEventListener('focus', tryPull);
+      document.removeEventListener('visibilitychange', tryPull);
+      clearInterval(interval);
+    };
+  }, [walletAddress, sessionToken]);
 
   return (
     <ContactContext.Provider value={{
@@ -306,7 +403,9 @@ export const ContactProvider = ({ children }: { children: React.ReactNode }) => 
       resetTransactions,
       syncNow,
       syncStatus,
+      syncMessage,
       lastSyncedAt,
+      isLoaded: loadedBucket === bucket,
       canSync: Boolean(walletAddress && sessionToken),
     }}>
       {children}

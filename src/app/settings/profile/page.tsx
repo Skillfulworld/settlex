@@ -5,27 +5,9 @@ import { ArrowLeft, Wallet, Copy, Check, Edit2, Save, Camera } from 'lucide-reac
 import { useState, useEffect, useRef } from 'react';
 import { Avatar } from '@/components/ui';
 import { useWallet } from '@/context/WalletContext';
+import { readLocalProfile, writeLocalProfile, PROFILE_CHANGED_EVENT, PROFILE_UPDATED_EVENT } from '@/lib/profileSync';
 
-const PROFILE_KEY = 'settlex_profile';
-
-interface LocalProfile {
-  username: string;
-  avatar: string | null;
-}
-
-function loadProfile(wallet: string | null): LocalProfile {
-  if (typeof window === 'undefined' || !wallet) return { username: '', avatar: null };
-  try {
-    const raw = localStorage.getItem(`${PROFILE_KEY}_${wallet.toLowerCase()}`);
-    if (raw) return JSON.parse(raw);
-  } catch { /* ignore */ }
-  return { username: '', avatar: null };
-}
-
-function saveProfile(wallet: string, profile: LocalProfile) {
-  if (typeof window === 'undefined') return;
-  localStorage.setItem(`${PROFILE_KEY}_${wallet.toLowerCase()}`, JSON.stringify(profile));
-}
+const USERNAME_RE = /^[a-zA-Z0-9 _.-]{2,32}$/;
 
 export default function ProfilePage() {
   const { walletAddress, walletName } = useWallet();
@@ -35,20 +17,38 @@ export default function ProfilePage() {
   const [username, setUsername] = useState('');
   const [avatar, setAvatar] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const isEditingRef = useRef(false);
+  isEditingRef.current = isEditing;
 
   // Load from localStorage on mount / wallet change
   useEffect(() => {
-    const p = loadProfile(walletAddress);
-    setUsername(p.username);
-    setAvatar(p.avatar);
+    const load = () => {
+      if (!walletAddress) return;
+      const p = readLocalProfile(walletAddress);
+      setUsername(p.username);
+      setAvatar(p.avatar);
+    };
+    load();
+    // A newer profile arrived from another device
+    const onUpdated = () => { if (!isEditingRef.current) load(); };
+    window.addEventListener(PROFILE_UPDATED_EVENT, onUpdated);
+    return () => window.removeEventListener(PROFILE_UPDATED_EVENT, onUpdated);
   }, [walletAddress]);
 
   const handleSave = () => {
     if (walletAddress) {
       const clean = username.replace(/^@/, '').trim();
-      saveProfile(walletAddress, { username: clean, avatar });
+      if (clean && !USERNAME_RE.test(clean)) {
+        setSaveError('Use 2 to 32 characters: letters, numbers, spaces, _ . -');
+        return;
+      }
+      const prev = readLocalProfile(walletAddress);
+      writeLocalProfile(walletAddress, { username: clean, avatar, dirty: true, serverUpdatedAt: prev.serverUpdatedAt });
       setUsername(clean);
+      window.dispatchEvent(new Event(PROFILE_CHANGED_EVENT));   // backs it up to your account shortly
     }
+    setSaveError(null);
     setIsEditing(false);
   };
 
@@ -142,6 +142,7 @@ export default function ProfilePage() {
                   placeholder="e.g. alice"
                   className="w-full rounded-xl border border-[#E5E7EB] px-4 py-3 text-base font-semibold text-[#1C1C1E] outline-none focus:border-[#3B82F6] focus:ring-2 focus:ring-[#3B82F6]/20"
                 />
+                {saveError && <p className="mt-1.5 text-xs text-red-600">{saveError}</p>}
               </div>
             ) : (
               <div className="text-center">
