@@ -3,7 +3,9 @@ import { motion, type Variants } from "framer-motion";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowUpRight, Check, ArrowLeftRight, Repeat2, Shield, Zap } from "lucide-react";
+import { useState } from "react";
 import { useWallet } from "@/context/WalletContext";
+import { ContactUsDialog } from "@/components/ContactUs";
 
 const fade = (delay = 0): Variants => ({
   hidden: { opacity: 0, y: 24 },
@@ -44,6 +46,7 @@ const Geo = {
 
 export default function LandingPage() {
   const { connectWallet, isConnected, walletAddress } = useWallet();
+  const [contactOpen, setContactOpen] = useState(false);
   return (
     <div className="min-h-screen bg-[#F5F6F8] text-[#1C1C1E] relative overflow-hidden">
 
@@ -96,25 +99,34 @@ export default function LandingPage() {
             unoptimized
           />
         </div>
-        {isConnected ? (
-          <Link
-            href="/contacts"
-            className="rounded-full bg-[#1C1C1E] px-3 py-1.5 sm:px-5 sm:py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-[#374151] transition-colors flex items-center gap-1"
-          >
-            <span className="hidden sm:inline">{walletAddress ? `${walletAddress.slice(0,6)}…${walletAddress.slice(-4)}` : 'Open App'}</span>
-            <span className="sm:hidden">App</span>
-            <ArrowUpRight className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
-          </Link>
-        ) : (
+        <div className="flex items-center gap-3 sm:gap-5">
           <button
-            onClick={() => connectWallet()}
-            className="rounded-full bg-[#6D5DF6] px-3 py-1.5 sm:px-5 sm:py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-[#5a4de0] transition-colors flex items-center gap-1"
+            type="button"
+            onClick={() => setContactOpen(true)}
+            className="hidden sm:inline text-sm font-semibold text-[#4B5563] hover:text-[#6D5DF6] transition-colors"
           >
-            <span className="hidden sm:inline">Connect Wallet</span>
-            <span className="sm:hidden">Connect</span>
-            <ArrowUpRight className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+            Contact us
           </button>
-        )}
+          {isConnected ? (
+            <Link
+              href="/contacts"
+              className="rounded-full bg-[#1C1C1E] px-3 py-1.5 sm:px-5 sm:py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-[#374151] transition-colors flex items-center gap-1"
+            >
+              <span className="hidden sm:inline">{walletAddress ? `${walletAddress.slice(0,6)}…${walletAddress.slice(-4)}` : 'Open App'}</span>
+              <span className="sm:hidden">App</span>
+              <ArrowUpRight className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+            </Link>
+          ) : (
+            <button
+              onClick={() => connectWallet()}
+              className="rounded-full bg-[#6D5DF6] px-3 py-1.5 sm:px-5 sm:py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-[#5a4de0] transition-colors flex items-center gap-1"
+            >
+              <span className="hidden sm:inline">Connect Wallet</span>
+              <span className="sm:hidden">Connect</span>
+              <ArrowUpRight className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+            </button>
+          )}
+        </div>
       </header>
 
       {/* ── Hero ── */}
@@ -423,6 +435,7 @@ export default function LandingPage() {
 
           <div className="flex flex-col items-center md:items-end gap-2 text-sm">
             <a href="https://github.com/Skillfulworld/settlex" target="_blank" rel="noreferrer" className="text-[#6B7280] hover:text-[#1C1C1E] transition-colors">GitHub</a>
+            <button type="button" onClick={() => setContactOpen(true)} className="text-[#6B7280] hover:text-[#1C1C1E] transition-colors">Contact us</button>
             <a href="https://www.arc.io/" target="_blank" rel="noreferrer" className="text-[#6B7280] hover:text-[#1C1C1E] transition-colors">Arc</a>
             <a href="https://docs.arc.io/" target="_blank" rel="noreferrer" className="text-[#6B7280] hover:text-[#1C1C1E] transition-colors">Arc Docs</a>
             <Link href="/contacts" className="text-[#6D5DF6] font-semibold hover:opacity-80 transition-colors">Launch App →</Link>
@@ -432,6 +445,7 @@ export default function LandingPage() {
           Settle Exchange is independent and not operated by Circle, Arc, or CCTP. Users are responsible for their own wallets and transactions.
         </div>
       </footer>
+      <ContactUsDialog open={contactOpen} onClose={() => setContactOpen(false)} />
     </div>
   );
 }

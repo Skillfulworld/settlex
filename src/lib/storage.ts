@@ -101,3 +101,51 @@ export const saveTransactions = (transactions: any[]) => {
   writeJSON(TRANSACTIONS_KEY, transactions);
   setStorageVersion();
 };
+
+// ── Per-wallet contacts (local-first; synced to the server separately) ─────────
+// Contacts used to live under one shared key for every wallet. They are now
+// stored per wallet. The old key is never written again; it is only read once
+// (as a backup source) so existing users keep their contacts.
+
+const GUEST_KEY = 'settlex_contacts_guest';
+const ADOPTED_KEY = 'settlex_contacts_adopted_by';
+
+const walletKey = (prefix: string, wallet: string) => `${prefix}_${wallet.toLowerCase()}`;
+
+// A demo contact the app used to seed. Treated as untouched only if id, name and wallet addresses all match.
+const isUntouchedDemo = (c: any): boolean => {
+  const demo = MOCK_CONTACTS.find((m: any) => m.id === c?.id && m.name === c?.name);
+  if (!demo) return false;
+  const a = (c.wallets || []).map((w: any) => String(w.address).toLowerCase()).sort().join(',');
+  const b = (demo.wallets || []).map((w: any) => String(w.address).toLowerCase()).sort().join(',');
+  return a === b;
+};
+
+export const loadGuestContacts = (): any[] => {
+  if (!isBrowser()) return [];
+  const own = readJSON<any[] | null>(GUEST_KEY, null);
+  if (Array.isArray(own)) return own;
+  const legacy = readJSON<any[] | null>(CONTACTS_KEY, null);
+  const list = Array.isArray(legacy) ? legacy.filter(c => !isUntouchedDemo(c)) : [];
+  writeJSON(GUEST_KEY, list);
+  return list;
+};
+
+export const saveGuestContacts = (contacts: any[]) => writeJSON(GUEST_KEY, contacts);
+
+export const loadWalletContacts = (wallet: string): any[] | null => {
+  const v = readJSON<any[] | null>(walletKey('settlex_contacts', wallet), null);
+  return Array.isArray(v) ? v : null;
+};
+export const saveWalletContacts = (wallet: string, contacts: any[]) => writeJSON(walletKey('settlex_contacts', wallet), contacts);
+
+export const loadTombstones = (wallet: string): Record<string, number> =>
+  readJSON<Record<string, number>>(walletKey('settlex_contacts_deleted', wallet), {});
+export const saveTombstones = (wallet: string, t: Record<string, number>) => writeJSON(walletKey('settlex_contacts_deleted', wallet), t);
+
+export const loadLastSynced = (wallet: string): number | null =>
+  readJSON<number | null>(walletKey('settlex_contacts_synced', wallet), null);
+export const saveLastSynced = (wallet: string, ts: number) => writeJSON(walletKey('settlex_contacts_synced', wallet), ts);
+
+export const getAdoptedBy = (): string | null => (isBrowser() ? window.localStorage.getItem(ADOPTED_KEY) : null);
+export const markAdopted = (wallet: string) => { if (isBrowser()) window.localStorage.setItem(ADOPTED_KEY, wallet.toLowerCase()); };

@@ -12,17 +12,51 @@ import {
   HelpCircle,
   ChevronRight,
   Sparkles,
+  MessageCircle,
+  RefreshCw,
 } from 'lucide-react';
 import { useWallet } from '@/context/WalletContext';
+import { useAuth } from '@/context/AuthContext';
+import { useContacts } from '@/context/ContactContext';
+import { ContactUsDialog } from '@/components/ContactUs';
 
 type DialogState = {
   title: string;
   message: string;
 } | null;
 
+function timeAgo(ts: number): string {
+  const s = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+  if (s < 60) return 'just now';
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
+  return `${Math.floor(s / 86400)} d ago`;
+}
+
 export default function SettingsPage() {
-  const { walletAddress } = useWallet();
+  const { walletAddress, connectWallet } = useWallet();
+  const { signIn } = useAuth();
+  const { syncNow, syncStatus, lastSyncedAt, canSync } = useContacts();
+  const [contactOpen, setContactOpen] = useState(false);
   const [notifications, setNotifications] = useState(true);
+
+  const handleUpdateContacts = async () => {
+    if (!walletAddress) { await connectWallet(); return; }
+    if (!canSync) { await signIn(); return; } // the automatic sync runs right after sign-in
+    await syncNow({ manual: true });
+  };
+
+  const contactsStatusText = !walletAddress
+    ? 'Connect your wallet to back up your contacts'
+    : !canSync
+      ? 'Sign in with your wallet to back up your contacts'
+      : syncStatus === 'syncing'
+        ? 'Updating…'
+        : syncStatus === 'error'
+          ? 'Could not update. Tap to retry'
+          : lastSyncedAt
+            ? `Last updated ${timeAgo(lastSyncedAt)}`
+            : 'Back up and sync across your devices';
   const [dialog, setDialog] = useState<DialogState>(null);
   
   const [profile, setProfile] = useState({ name: 'My Profile', username: '@username', avatar: null as string | null });
@@ -70,11 +104,45 @@ export default function SettingsPage() {
         <SettingToggle title="Notifications" checked={notifications} onChange={() => setNotifications(!notifications)} />
         <SettingItem title="Language" description="English (US)" onClick={() => setDialog({ title: 'Language', message: 'Multi-language support coming soon.' })} />
 
+        <SectionHeader title="Contacts" />
+        <button
+          type="button"
+          onClick={handleUpdateContacts}
+          disabled={syncStatus === 'syncing'}
+          className="flex w-full items-center gap-4 rounded-[24px] border border-[#E5E7EB] bg-white p-4 text-left transition-colors hover:bg-[#F9FAFB] disabled:opacity-70"
+        >
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EDEBFF] text-[#6D5DF6]">
+            <RefreshCw className={`h-5 w-5 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`} />
+          </div>
+          <div className="flex-1">
+            <div className="font-medium text-[#1C1C1E]">Update contacts</div>
+            <div className="text-sm text-[#6B7280]">{contactsStatusText}</div>
+          </div>
+          <ChevronRight className="h-5 w-5 text-[#6B7280]" />
+        </button>
+
         <SectionHeader title="About" />
         <SettingItem title="Version" description="1.0.0-alpha" onClick={() => setDialog({ title: 'Version', message: 'Settle Exchange\nVersion 1.0.0-alpha\nBuilt on Arc Mainnet' })} />
         <SettingItem title="Privacy Policy" onClick={() => setDialog({ title: 'Privacy Policy', message: 'Privacy Policy coming soon.' })} />
-        <SettingItem title="Support" onClick={() => setDialog({ title: 'Support', message: 'Support Center coming soon.' })} />
+
+        <SectionHeader title="Help" />
+        <button
+          type="button"
+          onClick={() => setContactOpen(true)}
+          className="flex w-full items-center gap-4 rounded-[24px] border border-[#E5E7EB] bg-white p-4 text-left transition-colors hover:bg-[#F9FAFB]"
+        >
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EDEBFF] text-[#6D5DF6]">
+            <MessageCircle className="h-5 w-5" />
+          </div>
+          <div className="flex-1">
+            <div className="font-medium text-[#1C1C1E]">Contact us</div>
+            <div className="text-sm text-[#6B7280]">Reach us on X or by email</div>
+          </div>
+          <ChevronRight className="h-5 w-5 text-[#6B7280]" />
+        </button>
       </div>
+
+      <ContactUsDialog open={contactOpen} onClose={() => setContactOpen(false)} />
 
       {dialog && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/35 px-4">
