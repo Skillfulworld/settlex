@@ -1,5 +1,6 @@
 "use client";
 
+import { markActive, clearActive, isActive } from '@/lib/activeSession';
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { AppKit } from '@circle-fin/app-kit';
 import { createViemAdapterFromProvider } from '@circle-fin/adapter-viem-v2';
@@ -120,15 +121,24 @@ const normalizeWallets = (wallets: BrowserWallet[]) => {
 
 const SESSION_KEY = 'settlex_wallet_session';
 
+// The connection is remembered for the whole browser session (refreshes, tab switches and new
+// tabs), and forgotten when the browser is closed or the user disconnects.
 function saveSession(address: string, chainId: string | null) {
-  try { sessionStorage.setItem(SESSION_KEY, JSON.stringify({ address, chainId })); } catch { /* ignore */ }
+  try { localStorage.setItem(SESSION_KEY, JSON.stringify({ address, chainId })); } catch { /* ignore */ }
+  markActive();
 }
 function clearSession() {
-  try { sessionStorage.removeItem(SESSION_KEY); } catch { /* ignore */ }
+  try { localStorage.removeItem(SESSION_KEY); } catch { /* ignore */ }
+  try { sessionStorage.removeItem(SESSION_KEY); } catch { /* ignore */ }  // older versions stored it here
+  clearActive();
 }
 function loadSession(): { address: string; chainId: string | null } | null {
   try {
-    const raw = sessionStorage.getItem(SESSION_KEY);
+    // Older versions kept the connection in sessionStorage (per tab): still honour it once
+    const legacy = sessionStorage.getItem(SESSION_KEY);
+    if (legacy) { markActive(); return JSON.parse(legacy); }
+    if (!isActive()) return null;               // new browser session: connect again
+    const raw = localStorage.getItem(SESSION_KEY);
     if (!raw) return null;
     return JSON.parse(raw);
   } catch { return null; }

@@ -21,6 +21,7 @@ import React, {
   useState,
 } from 'react';
 import { useWallet } from '@/context/WalletContext';
+import { isActive } from '@/lib/activeSession';
 
 const SESSION_KEY = 'settlex_session_token';
 const SESSION_WALLET_KEY = 'settlex_session_wallet';
@@ -43,8 +44,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Initialise synchronously from localStorage so the token is never null on first render
   const [sessionToken, setSessionToken] = useState<string | null>(() => {
     if (typeof window === 'undefined') return null;
+    // A new browser session (browser closed and reopened) must sign in again
+    if (!isActive()) {
+      localStorage.removeItem(SESSION_KEY);
+      localStorage.removeItem(SESSION_WALLET_KEY);
+      return null;
+    }
     return localStorage.getItem(SESSION_KEY);
   });
+  // True once the wallet has been connected during this page's lifetime. A page that has just
+  // loaded and has not restored the wallet yet is NOT a disconnect.
+  const wasConnectedRef = useRef(false);
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
@@ -127,6 +137,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // When wallet disconnects: clear session.
   useEffect(() => {
     if (isConnected && walletAddress) {
+      wasConnectedRef.current = true;
       const storedWallet = localStorage.getItem(SESSION_WALLET_KEY);
       const storedToken = localStorage.getItem(SESSION_KEY);
 
@@ -147,8 +158,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!signingRef.current) {
         signIn().catch(console.error);
       }
-    } else if (!isConnected) {
-      // Wallet disconnected — clear session
+    } else if (!isConnected && wasConnectedRef.current) {
+      // The user disconnected (or the wallet was removed): end the session.
+      // Never do this on page load, when the wallet simply has not been restored yet.
+      wasConnectedRef.current = false;
       const storedToken = localStorage.getItem(SESSION_KEY);
       if (storedToken) {
         signOut().catch(console.error);

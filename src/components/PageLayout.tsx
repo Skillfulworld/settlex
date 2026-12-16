@@ -36,7 +36,9 @@ export default function PageLayout({ children, brandSide = 'left', swapMode, ful
   }
 
   const appCol = (
-    <div className="w-full lg:w-[480px] lg:shrink-0 flex flex-col lg:h-[calc(100dvh-65px)] lg:overflow-y-auto pb-28 lg:pb-0">
+    // Children must never shrink to the column height: a page with overflow-hidden would
+    // be clipped (only the first few list items visible) instead of the column scrolling.
+    <div className="w-full lg:w-[480px] lg:shrink-0 flex flex-col [&>*]:shrink-0 lg:h-[calc(100dvh-65px)] lg:overflow-y-auto pb-28 lg:pb-0">
       {children}
     </div>
   );
