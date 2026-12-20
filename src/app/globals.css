@@ -75,3 +75,14 @@
     @apply fixed bottom-24 right-6 w-14 h-14 bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] rounded-2xl shadow-[0_10px_24px_rgba(109,93,246,0.24)] flex items-center justify-center transition-all duration-200 active:scale-90;
   }
 }
+
+/* Tablet (900-1023px): the page slides left while Penny's side panel is open, so the boxes stay visible beside her */
+@media (min-width: 900px) and (max-width: 1023px) {
+  html[data-penny-open='true'] main {
+    margin-right: 372px;
+    transition: margin-right 0.2s ease;
+  }
+}
+@media (min-width: 900px) and (max-width: 1023px) and (prefers-reduced-motion: reduce) {
+  html[data-penny-open='true'] main { transition: none; }
+}

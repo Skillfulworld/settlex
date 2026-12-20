@@ -27,9 +27,23 @@ function Avatar({ size }: { size: number }) {
   );
 }
 
+const SIDE = 'lg:[html[data-penny-side=left]_&]:right-auto lg:[html[data-penny-side=left]_&]:left-6';
+const PANEL = {
+  // app: a tall side panel under the top bar, beside the page content (phones keep the bottom sheet)
+  app: `min-[900px]:inset-x-auto min-[900px]:bottom-4 min-[900px]:top-[84px] min-[900px]:right-5 min-[900px]:h-auto min-[900px]:w-[360px] min-[900px]:rounded-[28px] lg:right-6 lg:w-[390px] ${SIDE}`,
+  // landing page: a floating window in the corner
+  visitor: 'lg:inset-x-auto lg:bottom-6 lg:right-6 lg:h-[580px] lg:w-[390px] lg:rounded-[28px]',
+} as const;
+
 export function PennyPanel({ onClose, penny }: { onClose: () => void; penny: PennyApi }) {
   const visitor = penny.mode === 'visitor';
   const reduce = useReducedMotion();
+  // On tablets the page slides left while the chat is open, so the boxes stay visible next to Penny
+  useEffect(() => {
+    if (visitor) return;
+    document.documentElement.dataset.pennyOpen = 'true';
+    return () => { delete document.documentElement.dataset.pennyOpen; };
+  }, [visitor]);
   const [draft, setDraft] = useState('');
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -62,7 +76,7 @@ export function PennyPanel({ onClose, penny }: { onClose: () => void; penny: Pen
   return (
     <>
       <motion.div
-        className="fixed inset-0 z-[55] bg-black/25 lg:hidden"
+        className={`fixed inset-0 z-[55] bg-black/25 ${visitor ? 'lg:hidden' : 'min-[900px]:hidden'}`}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
@@ -72,7 +86,7 @@ export function PennyPanel({ onClose, penny }: { onClose: () => void; penny: Pen
       <motion.section
         role="dialog"
         aria-label="Chat with Penny"
-        className="fixed inset-x-0 bottom-0 z-[60] flex h-[85dvh] flex-col overflow-hidden rounded-t-[28px] border border-[#E7E5F6] bg-white shadow-[0_24px_60px_rgba(22,51,79,0.22)] lg:inset-x-auto lg:bottom-6 lg:right-6 lg:h-[580px] lg:w-[390px] lg:rounded-[28px]"
+        className={`fixed inset-x-0 bottom-0 z-[60] flex h-[85dvh] flex-col overflow-hidden rounded-t-[28px] border border-[#E7E5F6] bg-white shadow-[0_24px_60px_rgba(22,51,79,0.22)] ${visitor ? PANEL.visitor : PANEL.app}`}
         initial={reduce ? { opacity: 0 } : { opacity: 0, y: 32 }}
         animate={{ opacity: 1, y: 0 }}
         exit={reduce ? { opacity: 0 } : { opacity: 0, y: 32 }}

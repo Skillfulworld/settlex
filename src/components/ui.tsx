@@ -271,7 +271,7 @@ export const DesktopTopNav = () => {
     { href: '/settings',     label: 'Settings' },
   ];
   return (
-    <header className="hidden lg:flex items-center justify-between px-8 py-4 border-b border-[#1E3A5F]/20 sticky top-0 z-50 bg-[#16334F]">
+    <header className="hidden min-[900px]:flex items-center justify-between px-4 lg:px-8 py-4 border-b border-[#1E3A5F]/20 sticky top-0 z-50 bg-[#16334F]">
       <BrandLogo dark />
       <nav className="flex items-center gap-1">
         {links.map(({ href, label }) => {
@@ -280,7 +280,7 @@ export const DesktopTopNav = () => {
             <Link
               key={href}
               href={href}
-              className={`px-4 py-2 rounded-xl text-sm font-semibold transition-colors ${
+              className={`px-3 lg:px-4 py-2 rounded-xl text-sm font-semibold transition-colors ${
                 isActive
                   ? 'bg-[#FFE3EE] text-[#B4236B] shadow-sm'
                   : 'text-white/85 hover:text-white hover:bg-white/10'
@@ -438,7 +438,7 @@ export const BottomNavigation = () => {
   return (
     <nav
       aria-label="Main"
-      className="lg:hidden fixed bottom-0 left-0 z-50 flex w-full items-center justify-around gap-0.5 border-t border-white/10 bg-[#16334F] px-1.5 pt-1.5 pb-[max(6px,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(22,51,79,0.35)]"
+      className="min-[900px]:hidden fixed bottom-0 left-0 z-50 flex w-full items-center justify-around gap-0.5 border-t border-white/10 bg-[#16334F] px-1.5 pt-2 pb-[max(8px,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(22,51,79,0.35)]"
     >
       {links.map(({ href, label, icon: Icon }) => {
         const isActive = pathname === href;
@@ -447,14 +447,14 @@ export const BottomNavigation = () => {
             key={href}
             href={href}
             aria-current={isActive ? 'page' : undefined}
-            className={`relative flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-2xl px-1 py-1.5 transition-colors duration-200 active:scale-95 ${
+            className={`relative flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl px-1 py-2 transition-colors duration-200 active:scale-95 ${
               isActive
                 ? 'bg-[#FFE3EE] text-[#B4236B] shadow-[0_2px_10px_rgba(255,160,200,0.35)]'
                 : 'text-white hover:bg-white/10'
             }`}
           >
             <span className="relative">
-              <Icon className="h-[19px] w-[19px]" />
+              <Icon className="h-5 w-5" />
               {href === '/points' && isCheckInAvailable && (
                 <span className="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-[#F43F5E] ring-2 ring-[#16334F]" />
               )}

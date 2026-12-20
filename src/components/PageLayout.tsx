@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactNode } from 'react';
+import { ReactNode, useEffect } from 'react';
 import { PageBrandPanel } from '@/components/ui';
 
 interface PageLayoutProps {
@@ -22,6 +22,13 @@ interface PageLayoutProps {
  * - fullWidth: no brand panel, page uses full viewport width.
  */
 export default function PageLayout({ children, brandSide = 'left', swapMode, fullWidth, brandContent }: PageLayoutProps) {
+  // Penny's chat opens on the decorative side so it never covers the boxes you are working with
+  useEffect(() => {
+    if (fullWidth) return;
+    document.documentElement.dataset.pennySide = brandSide;
+    return () => { delete document.documentElement.dataset.pennySide; };
+  }, [brandSide, fullWidth]);
+
   if (fullWidth) {
     return (
       <>

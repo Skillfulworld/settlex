@@ -16,9 +16,24 @@ export class PennyAiError extends Error {
   constructor(public code: 'not_configured' | 'busy' | 'failed', message: string) { super(message); }
 }
 
-// Models available on Google's free tier, best first. Override with GEMINI_MODEL / GEMINI_MODEL_FALLBACKS.
-const DEFAULT_MODEL = 'gemini-4-hydrogen';
-const DEFAULT_FALLBACKS = ['gemini-3.6-flash', 'gemini-3.5-flash-lite'];
+// Free-tier models, fastest first. Penny's replies are short and tool-driven, so speed matters more than size:
+// the light model answers in about a second, the bigger ones take much longer. Override with GEMINI_MODEL / GEMINI_MODEL_FALLBACKS.
+const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+const DEFAULT_FALLBACKS = ['gemini-4-hydrogen', 'gemini-3.6-flash'];
+
+// Models that said "out of quota" are skipped until Google says they are back, so a user is never
+// made to wait on a model that will refuse anyway. (Per server instance; resets on a cold start.)
+const cooldownUntil = new Map<string, number>();
+const MAX_COOLDOWN_MS = 6 * 60 * 60 * 1000;
+const ATTEMPT_TIMEOUT_MS = 8_000;       // one model
+const TOTAL_BUDGET_MS = 18_000;         // all models together
+
+function cooldownFromBody(text: string): number {
+  // "retryDelay": "66163s" for daily limits, a few seconds for per-minute limits
+  const m = /"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"/.exec(text);
+  const secs = m ? Number(m[1]) : /PerDay/i.test(text) ? 3600 : 30;
+  return Math.min(Math.max(secs, 5) * 1000, MAX_COOLDOWN_MS);
+}
 
 function modelChain(): string[] {
   const primary = (process.env.GEMINI_MODEL || DEFAULT_MODEL).trim();
@@ -47,9 +62,15 @@ export async function generate(opts: {
 
   let busy = false;
   let lastStatus = 0;
-  for (const model of modelChain()) {
+  const started = Date.now();
+  const now = () => Date.now();
+  // Skip models that are known to be out of quota; if every model is cooling down, try them all anyway
+  const chain = modelChain();
+  const usable = chain.filter((m) => (cooldownUntil.get(m) ?? 0) <= now());
+  for (const model of usable.length ? usable : chain) {
+    if (now() - started > TOTAL_BUDGET_MS) { busy = true; break; }
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 25_000);
+    const timer = setTimeout(() => ctrl.abort(), ATTEMPT_TIMEOUT_MS);
     try {
       const res = await fetch(`${base}/models/${encodeURIComponent(model)}:generateContent`, {
         method: 'POST',
@@ -59,7 +80,11 @@ export async function generate(opts: {
         cache: 'no-store',
       });
       lastStatus = res.status;
-      if (res.status === 429 || res.status === 503) { busy = true; continue; }   // quota or overload: try the next model
+      if (res.status === 429 || res.status === 503) {                           // quota or overload: try the next model
+        busy = true;
+        if (res.status === 429) cooldownUntil.set(model, now() + cooldownFromBody(await res.text().catch(() => '')));
+        continue;
+      }
       if (res.status === 404) continue;                                          // model retired: try the next one
       if (!res.ok) {
         const text = await res.text().catch(() => '');
@@ -72,10 +97,12 @@ export async function generate(opts: {
         // blocked or empty answer
         return { role: 'model', parts: [{ text: 'Hmm, I could not put an answer together for that. Could you ask it another way?' }] };
       }
+      cooldownUntil.delete(model);
       return content;
     } catch (err) {
       if (err instanceof PennyAiError) throw err;
       busy = true; // timeout / network: treat as temporarily unavailable
+      cooldownUntil.set(model, now() + 60_000);   // a model that hangs is skipped for a minute
     } finally {
       clearTimeout(timer);
     }

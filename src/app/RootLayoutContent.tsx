@@ -27,7 +27,7 @@ export default function RootLayoutContent({ children }: { children: React.ReactN
           // App pages — mobile: single column with header; desktop: full height, no extra header
           <main className="min-h-[calc(100dvh-65px)] bg-[var(--md-sys-color-background)]">
             {/* Mobile-only compact header (logo + wallet) */}
-            <header className="lg:hidden px-4 py-3 flex items-center justify-between bg-[var(--md-sys-color-background)] border-b border-[#E7E5F6]">
+            <header className="min-[900px]:hidden px-4 py-3 flex items-center justify-between bg-[var(--md-sys-color-background)] border-b border-[#E7E5F6]">
               <BrandLogo />
               <WalletHeader />
             </header>

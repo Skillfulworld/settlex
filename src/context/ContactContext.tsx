@@ -174,7 +174,12 @@ export const ContactProvider = ({ children }: { children: React.ReactNode }) => 
 
   const deleteWallet = (contactId: string, walletId: string) => {
     updateContactWallets(contactId, (contact) => {
-      const nextWallets = contact.wallets.filter((wallet: any) => wallet.id !== walletId);
+      const removed = contact.wallets.find((wallet: any) => wallet.id === walletId);
+      let nextWallets = contact.wallets.filter((wallet: any) => wallet.id !== walletId);
+      // If the default wallet was removed, the next one becomes the default
+      if (removed?.isDefault && nextWallets.length > 0 && !nextWallets.some((wallet: any) => wallet.isDefault)) {
+        nextWallets = nextWallets.map((wallet: any, i: number) => (i === 0 ? { ...wallet, isDefault: true } : wallet));
+      }
       const nextDefaultProvider = nextWallets.length > 0 && contact.defaultProvider === contact.wallets.find((wallet: any) => wallet.id === walletId)?.provider
         ? nextWallets[0].provider
         : contact.defaultProvider;
