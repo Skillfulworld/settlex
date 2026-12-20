@@ -9,7 +9,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSessionWallet } from '@/lib/session';
 import { generate, PennyAiError, type GeminiContent } from '@/lib/penny/gemini';
 import { buildSystemPrompt, sanitizeContext } from '@/lib/penny/prompt';
-import { availableTools, runTool } from '@/lib/penny/tools';
+import { availableTools, runTool, PREPARE_SEND } from '@/lib/penny/tools';
+import { validateSendArgs, ADDRESS_PATTERN, type SendAction } from '@/lib/penny/sendAction';
 import { hitDailyLimit } from '@/lib/penny/limits';
 
 export const dynamic = 'force-dynamic';
@@ -27,7 +28,8 @@ function parseMessages(raw: unknown): InMsg[] | null {
   for (const m of raw.slice(-MAX_MESSAGES)) {
     const o = (m && typeof m === 'object' ? m : {}) as Record<string, unknown>;
     const role = o.role === 'user' || o.role === 'penny' ? o.role : null;
-    const text = typeof o.text === 'string' ? o.text.trim().slice(0, MAX_TEXT) : '';
+    // Defence in depth: the browser already swaps typed addresses for ADDRESS_n; strip any that remain
+    const text = typeof o.text === 'string' ? o.text.trim().slice(0, MAX_TEXT).replace(ADDRESS_PATTERN, '[address hidden]') : '';
     if (!role || !text) continue;
     out.push({ role, text });
   }
@@ -70,6 +72,7 @@ export async function POST(req: NextRequest) {
 
   try {
     let reply = '';
+    let action: SendAction | undefined;
     for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
       const content = await generate({ system, contents, tools: round < MAX_TOOL_ROUNDS ? tools : [] });
       const calls = content.parts.filter((p) => p.functionCall);
@@ -77,20 +80,37 @@ export async function POST(req: NextRequest) {
         reply = content.parts.map((p) => (typeof p.text === 'string' ? p.text : '')).join('').trim();
         break;
       }
+      // A payment request: validate it and hand it to the browser as a card. Nothing is sent here.
+      const sendCall = calls.find((p) => p.functionCall!.name === PREPARE_SEND);
+      let sendError: { reason: string } | null = null;
+      if (sendCall) {
+        const checked = validateSendArgs((sendCall.functionCall!.args ?? {}) as Record<string, unknown>);
+        if (checked.ok) {
+          action = checked.action;
+          reply = content.parts.map((p) => (typeof p.text === 'string' ? p.text : '')).join('').trim()
+            || `Got it! Here is the payment of ${checked.action.amount} USDC. Please review it below.`;
+          break;
+        }
+        sendError = { reason: checked.reason };       // let the model ask the user a question instead
+      }
+
       // Run the (read-only) tools, then give the results back to the model.
       contents.push(content);                       // the model's turn, passed back unchanged
       const responses = await Promise.all(
         calls.map(async (p) => ({
           functionResponse: {
             name: p.functionCall!.name,
-            response: await runTool(p.functionCall!.name, (p.functionCall!.args ?? {}) as Record<string, unknown>, { wallet, origin }),
+            response:
+              p.functionCall!.name === PREPARE_SEND
+                ? { error: sendError?.reason ?? 'invalid_arguments', note: 'Nothing was prepared. Ask the user for the missing or valid detail. Only USDC is supported.' }
+                : await runTool(p.functionCall!.name, (p.functionCall!.args ?? {}) as Record<string, unknown>, { wallet, origin }),
           },
         })),
       );
       contents.push({ role: 'user', parts: responses });
     }
     if (!reply) reply = 'Sorry, I got a bit tangled up there. Could you ask that again?';
-    return NextResponse.json({ reply, remaining: Math.max(0, usage.limit - usage.used) });
+    return NextResponse.json({ reply, ...(action ? { action } : {}), remaining: Math.max(0, usage.limit - usage.used) });
   } catch (err) {
     if (err instanceof PennyAiError) {
       const status = err.code === 'busy' ? 503 : err.code === 'not_configured' ? 503 : 502;

@@ -5,7 +5,8 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowUp, RotateCcw, X } from 'lucide-react';
 import { PennyAvatar } from './PennyAvatar';
 import Link from 'next/link';
-import { usePenny, type PennyMode } from '@/hooks/usePenny';
+import type { PennyApi } from '@/hooks/usePenny';
+import { SendCard } from './PennyCards';
 import { buildChips, buildVisitorChips } from '@/lib/penny/greeting';
 
 /** Penny writes plain text; tidy up any markdown the AI might add. */
@@ -25,9 +26,8 @@ function Avatar({ size }: { size: number }) {
   );
 }
 
-export function PennyPanel({ onClose, mode = 'app' }: { onClose: () => void; mode?: PennyMode }) {
-  const penny = usePenny(mode);
-  const visitor = mode === 'visitor';
+export function PennyPanel({ onClose, penny }: { onClose: () => void; penny: PennyApi }) {
+  const visitor = penny.mode === 'visitor';
   const reduce = useReducedMotion();
   const [draft, setDraft] = useState('');
   const endRef = useRef<HTMLDivElement>(null);
@@ -106,18 +106,42 @@ export function PennyPanel({ onClose, mode = 'app' }: { onClose: () => void; mod
         {/* Messages */}
         <div className="flex-1 space-y-3 overflow-y-auto bg-[#F5F6F8] px-4 py-4" aria-live="polite">
           {penny.messages.map((m) =>
-            m.role === 'penny' ? (
-              <div key={m.id} className="flex items-end gap-2">
-                <Avatar size={30} />
-                <div
-                  className={`max-w-[82%] whitespace-pre-wrap rounded-2xl rounded-bl-md border px-3.5 py-2.5 text-[14px] leading-relaxed ${
-                    m.tone === 'error'
-                      ? 'border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]'
-                      : 'border-[#E5E7EB] bg-white text-[#111827]'
-                  }`}
-                >
-                  {plain(m.text)}
+            m.card ? (
+              <SendCard
+                key={m.id}
+                card={m.card}
+                onConfirm={() => void penny.confirmCard(m.id)}
+                onCancel={() => penny.cancelCard(m.id)}
+                onRetry={() => penny.retryCard(m.id)}
+              />
+            ) : m.role === 'penny' ? (
+              <div key={m.id}>
+                <div className="flex items-end gap-2">
+                  <Avatar size={30} />
+                  <div
+                    className={`max-w-[82%] whitespace-pre-wrap rounded-2xl rounded-bl-md border px-3.5 py-2.5 text-[14px] leading-relaxed ${
+                      m.tone === 'error'
+                        ? 'border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]'
+                        : 'border-[#E5E7EB] bg-white text-[#111827]'
+                    }`}
+                  >
+                    {plain(m.text)}
+                  </div>
                 </div>
+                {m.choices && m.choices.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-2 pl-10">
+                    {m.choices.map((c) => (
+                      <button
+                        key={c.label}
+                        type="button"
+                        onClick={() => void penny.choose(m.id, c)}
+                        className="min-h-[36px] rounded-full border border-[#D6D3FF] bg-white px-3.5 text-[13px] font-medium text-[#4F46E5] transition-colors hover:bg-[#EEF0FF]"
+                      >
+                        {c.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             ) : (
               <div key={m.id} className="flex justify-end">
@@ -213,8 +237,8 @@ export function PennyPanel({ onClose, mode = 'app' }: { onClose: () => void; mod
           )}
           <p className="mt-2 px-1 text-center text-[10.5px] leading-snug text-[#9CA3AF]">
             {visitor
-              ? "Penny uses a free AI service and can make mistakes. For anything involving your wallet, launch the app."
-              : "Penny uses a free AI service, so please don't share private info. She can make mistakes, so check details before you confirm anything."}
+              ? "Penny uses an AI service and can make mistakes. For anything involving your wallet, launch the app."
+              : "Penny uses an AI service, so please don't share private info. She can make mistakes, so check details before you confirm anything."}
           </p>
         </footer>
       </motion.section>

@@ -5,12 +5,13 @@ import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { PennyAvatar } from './PennyAvatar';
 import { PennyPanel } from './PennyPanel';
-import type { PennyMode } from '@/hooks/usePenny';
+import { usePenny, type PennyMode } from '@/hooks/usePenny';
 
 /** Floating button (Penny's avatar in a blue ring) that opens the chat. */
 export function PennyLauncher({ mode = 'app' }: { mode?: PennyMode }) {
   const [open, setOpen] = useState(false);
   const reduce = useReducedMotion();
+  const penny = usePenny(mode);
   const pathname = usePathname();
   // The Contacts list has its own floating "+" button in the same corner: sit just above it on phones
   const aboveAddButton = mode === 'app' && pathname === '/contacts';
@@ -35,7 +36,7 @@ export function PennyLauncher({ mode = 'app' }: { mode?: PennyMode }) {
           </motion.button>
         )}
       </AnimatePresence>
-      <AnimatePresence>{open && <PennyPanel mode={mode} onClose={() => setOpen(false)} />}</AnimatePresence>
+      <AnimatePresence>{open && <PennyPanel penny={penny} onClose={() => setOpen(false)} />}</AnimatePresence>
     </>
   );
 }

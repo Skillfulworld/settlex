@@ -6,7 +6,7 @@
 export const PENNY_FEATURES = {
   history: true,   // answer questions about the user's recent transactions
   balances: true,  // answer questions about the user's token balances
-  send: false,     // prepare a send to a saved contact
+  send: true,      // prepare a send to a saved contact (user confirms on a card, then in the wallet)
   swap: false,     // prepare a swap quote
   bridge: false,   // prepare a bridge
 } as const;

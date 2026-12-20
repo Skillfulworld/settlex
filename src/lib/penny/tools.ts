@@ -3,6 +3,8 @@ import type { GeminiTool } from './gemini';
 import { PENNY_FEATURES } from './features';
 import { cleanName } from './prompt';
 
+export const PREPARE_SEND = 'prepare_send';
+
 /** Tools the model may call. Read-only: nothing here can move money. */
 export function availableTools(): GeminiTool[] {
   const tools: GeminiTool[] = [];
@@ -23,6 +25,27 @@ export function availableTools(): GeminiTool[] {
           days: { type: 'integer', description: 'Only look back this many days (1 to 90). Default 30.' },
           limit: { type: 'integer', description: 'How many to return (1 to 15). Default 10.' },
         },
+      },
+    });
+  }
+  if (PENNY_FEATURES.send) {
+    tools.push({
+      name: PREPARE_SEND,
+      description:
+        'Prepare a USDC payment to a saved contact for the user to review and confirm. This does NOT send money: ' +
+        'the app shows the user a card and they confirm it in their wallet. Only call it when you know both who and how much; otherwise ask the user.',
+      parameters: {
+        type: 'object',
+        properties: {
+          recipient: {
+            type: 'string',
+            description:
+              'The saved contact name exactly as the user said it (for example "Alice"). If the user gave a wallet address, pass its placeholder such as ADDRESS_1. Never write an address yourself.',
+          },
+          amount: { type: 'string', description: 'The amount as a plain decimal string, for example "10" or "2.5".' },
+          token: { type: 'string', enum: ['USDC'], description: 'Only USDC is supported for sends right now.' },
+        },
+        required: ['recipient', 'amount'],
       },
     });
   }

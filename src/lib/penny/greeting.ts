@@ -12,7 +12,9 @@ export function buildGreeting(): string {
   if (f.balances) now.push('check your balances');
 
   const join = (list: string[]) =>
-    list.length <= 1 ? list.join('') : `${list.slice(0, -1).join(', ')}, and ${list[list.length - 1]}`;
+    list.length <= 1 ? list.join('')
+      : list.length === 2 ? `${list[0]} and ${list[1]}`
+      : `${list.slice(0, -1).join(', ')}, and ${list[list.length - 1]}`;
 
   const lines = ["Hey, I'm Penny, your SettleX helper!"];
   if (!f.send && !f.swap && !f.bridge) {
