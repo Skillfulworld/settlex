@@ -4,6 +4,7 @@ import { BottomNavigation, DesktopTopNav, WalletHeader, BrandLogo } from "@/comp
 import { ContactProvider } from "@/context/ContactContext";
 import { WalletProvider } from "@/context/WalletContext";
 import { AuthProvider } from "@/context/AuthContext";
+import { PennyLauncher } from "@/components/penny/PennyLauncher";
 
 export default function RootLayoutContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -18,7 +19,10 @@ export default function RootLayoutContent({ children }: { children: React.ReactN
 
         {isLanding ? (
           // Landing page — full width, no shell
-          <main>{children}</main>
+          <>
+            <main>{children}</main>
+            <PennyLauncher mode="visitor" />
+          </>
         ) : (
           // App pages — mobile: single column with header; desktop: full height, no extra header
           <main className="min-h-[calc(100dvh-65px)] bg-[var(--md-sys-color-background)]">
@@ -32,6 +36,7 @@ export default function RootLayoutContent({ children }: { children: React.ReactN
             {children}
 
             <BottomNavigation />
+            <PennyLauncher />
           </main>
         )}
       </ContactProvider>
