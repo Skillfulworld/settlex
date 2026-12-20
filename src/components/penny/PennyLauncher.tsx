@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { PennyAvatar } from './PennyAvatar';
 import { PennyPanel } from './PennyPanel';
@@ -10,6 +11,9 @@ import type { PennyMode } from '@/hooks/usePenny';
 export function PennyLauncher({ mode = 'app' }: { mode?: PennyMode }) {
   const [open, setOpen] = useState(false);
   const reduce = useReducedMotion();
+  const pathname = usePathname();
+  // The Contacts list has its own floating "+" button in the same corner: sit just above it on phones
+  const aboveAddButton = mode === 'app' && pathname === '/contacts';
 
   return (
     <>
@@ -25,7 +29,7 @@ export function PennyLauncher({ mode = 'app' }: { mode?: PennyMode }) {
             whileHover={reduce ? undefined : { scale: 1.06 }}
             whileTap={reduce ? undefined : { scale: 0.94 }}
             transition={{ type: 'spring', stiffness: 420, damping: 26 }}
-            className={`fixed ${mode === 'visitor' ? 'bottom-5' : 'bottom-[92px]'} right-4 z-50 flex h-14 w-14 items-center justify-center overflow-hidden rounded-full border-[3px] border-[#3B82F6] bg-white shadow-[0_8px_24px_rgba(59,130,246,0.30)] lg:bottom-6 lg:right-6`}
+            className={`fixed ${mode === 'visitor' ? 'bottom-5' : aboveAddButton ? 'bottom-[164px]' : 'bottom-[92px]'} right-4 z-50 flex h-14 w-14 items-center justify-center overflow-hidden rounded-full border-[3px] border-[#3B82F6] bg-white shadow-[0_8px_24px_rgba(59,130,246,0.30)] lg:bottom-6 lg:right-6`}
           >
             <PennyAvatar size={50} />
           </motion.button>
