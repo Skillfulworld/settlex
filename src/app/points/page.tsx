@@ -208,7 +208,7 @@ export default function PointsPage() {
         className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
           hasVisited
             ? 'border-[#3B82F6] bg-[#EFF6FF] text-[#3B82F6]'
-            : 'border-[#E5E7EB] bg-[#F9FAFB] text-[#374151] hover:bg-[#F3F4F6]'
+            : 'border-[#E7E5F6] bg-[#F9FAFB] text-[#374151] hover:bg-[#F3F2FF]'
         }`}
       >
         {hasVisited ? <Check className="h-3.5 w-3.5" /> : <ExternalLink className="h-3.5 w-3.5" />}
@@ -221,7 +221,7 @@ export default function PointsPage() {
         className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
           hasVisited
             ? 'border-[#3B82F6] bg-[#EFF6FF] text-[#3B82F6]'
-            : 'border-[#E5E7EB] bg-[#F9FAFB] text-[#374151] hover:bg-[#F3F4F6]'
+            : 'border-[#E7E5F6] bg-[#F9FAFB] text-[#374151] hover:bg-[#F3F2FF]'
         }`}
       >
         {hasVisited ? <Check className="h-3.5 w-3.5" /> : <ExternalLink className="h-3.5 w-3.5" />}
@@ -230,7 +230,7 @@ export default function PointsPage() {
     );
 
     return (
-      <div className="rounded-3xl border border-[#E5E7EB] bg-white p-4 shadow-[0_4px_12px_rgba(17,24,39,0.04)]">
+      <div className="rounded-3xl border border-[#E7E5F6] bg-white p-4 shadow-[0_4px_12px_rgba(79,70,229,0.04)]">
         <div className="flex items-start gap-3 mb-3">
           <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${BLUE}`}>
             <Icon className="h-5 w-5" />
@@ -241,11 +241,11 @@ export default function PointsPage() {
               <span className="rounded-full bg-[#EFF6FF] px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-[#3B82F6]">
                 {task.badge}
               </span>
-              <span className="rounded-full bg-[#F3F4F6] px-2 py-0.5 text-[9px] font-semibold text-[#9CA3AF]">
+              <span className="rounded-full bg-[#F3F2FF] px-2 py-0.5 text-[9px] font-semibold text-[#8A90A8]">
                 {task.dailyMax}
               </span>
             </div>
-            <p className="text-xs text-[#6B7280]">{task.description}</p>
+            <p className="text-xs text-[#5A6178]">{task.description}</p>
             {isDone && (
               <p className="text-xs text-[#22C55E] font-semibold mt-1 flex items-center gap-1">
                 <CheckCircle2 className="h-3.5 w-3.5" />{task.successMsg}
@@ -275,9 +275,9 @@ export default function PointsPage() {
                 : isBusy
                 ? 'bg-[#EFF6FF] text-[#3B82F6] cursor-wait'
                 : !isConnected
-                ? 'bg-[#F3F4F6] text-[#9CA3AF] cursor-not-allowed'
+                ? 'bg-[#F3F2FF] text-[#8A90A8] cursor-not-allowed'
                 : !hasVisited
-                ? 'bg-[#F3F4F6] text-[#9CA3AF] cursor-not-allowed'
+                ? 'bg-[#F3F2FF] text-[#8A90A8] cursor-not-allowed'
                 : 'bg-[#6D5DF6] text-white hover:bg-[#5a4de0] active:scale-[0.98]'
             }`}
           >
@@ -308,7 +308,7 @@ export default function PointsPage() {
         <div className="rounded-3xl bg-[#EFF6FF] border border-[#BFDBFE] p-5">
           <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#3B82F6] mb-1">Total Points</p>
           <p className="text-4xl font-bold text-[#1E3A5F]">{total.toLocaleString()}</p>
-          <p className="text-[11px] text-[#6B7280] mt-1">Settle Exchange</p>
+          <p className="text-[11px] text-[#5A6178] mt-1">Settle Exchange</p>
         </div>
         <div className="rounded-3xl bg-[#F0F9FF] border border-[#BAE6FD] p-5">
           <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#3B82F6] mb-1">Streak</p>
@@ -316,21 +316,21 @@ export default function PointsPage() {
             <p className="text-4xl font-bold text-[#1E3A5F]">{streak}</p>
             <Flame className="h-6 w-6 text-[#3B82F6] mb-1" />
           </div>
-          <p className="text-[11px] text-[#6B7280] mt-1">Consecutive days</p>
+          <p className="text-[11px] text-[#5A6178] mt-1">Consecutive days</p>
         </div>
       </div>
 
       {/* Weekly check-in */}
-      <div className="rounded-3xl border border-[#E5E7EB] bg-white p-5 shadow-[0_8px_24px_rgba(17,24,39,0.06)]">
+      <div className="rounded-3xl border border-[#E7E5F6] bg-white p-5 shadow-[0_8px_24px_rgba(79,70,229,0.06)]">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#6B7280] mb-0.5">Weekly Check-in</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#5A6178] mb-0.5">Weekly Check-in</p>
             <p className="font-semibold text-[#1C1C1E]">{completedWeeklyDays}/7 days complete</p>
           </div>
           {isCheckInAvailable ? (
             <span className="rounded-full bg-[#EFF6FF] px-3 py-1 text-[11px] font-semibold text-[#3B82F6]">Available</span>
           ) : (
-            <span className="rounded-full bg-[#F3F4F6] px-3 py-1 text-[11px] font-semibold text-[#6B7280]">Done today</span>
+            <span className="rounded-full bg-[#F3F2FF] px-3 py-1 text-[11px] font-semibold text-[#5A6178]">Done today</span>
           )}
         </div>
         <div className="grid grid-cols-7 gap-1.5 mb-4">
@@ -341,7 +341,7 @@ export default function PointsPage() {
               <div key={i} className={`flex flex-col items-center gap-1 rounded-2xl py-2 border transition-all ${
                 done ? 'bg-[#3B82F6] border-[#3B82F6] text-white'
                 : isToday ? 'bg-[#EFF6FF] border-[#3B82F6] text-[#3B82F6]'
-                : 'bg-[#F5F6F8] border-[#E5E7EB] text-[#9CA3AF]'}`}
+                : 'bg-[#F6F5FF] border-[#E7E5F6] text-[#8A90A8]'}`}
               >
                 <span className="text-[8px] font-bold uppercase">{['M','T','W','T','F','S','S'][i]}</span>
                 <span className="text-[10px] font-bold">{i === 6 ? '🏆' : `+${pts}`}</span>
@@ -359,7 +359,7 @@ export default function PointsPage() {
             {checkedIn ? '✓ Checked in!' : checkInStatus === 'approving' ? 'Approving USDC…' : checkInStatus === 'confirming' ? 'Confirm in wallet…' : `Check in · +${todayPoints} pts`}
           </button>
         ) : (
-          <div className="flex items-center justify-center gap-2 rounded-2xl bg-[#F3F4F6] py-3 text-sm font-semibold text-[#6B7280]">
+          <div className="flex items-center justify-center gap-2 rounded-2xl bg-[#F3F2FF] py-3 text-sm font-semibold text-[#5A6178]">
             <CheckCircle2 className="h-4 w-4 text-[#3B82F6]" />
             Checked in today — come back tomorrow
           </div>
@@ -367,7 +367,7 @@ export default function PointsPage() {
       </div>
 
       {/* 30-day grand prize */}
-      <div className="rounded-3xl border border-[#E5E7EB] bg-white p-5 shadow-[0_8px_24px_rgba(17,24,39,0.06)]">
+      <div className="rounded-3xl border border-[#E7E5F6] bg-white p-5 shadow-[0_8px_24px_rgba(79,70,229,0.06)]">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
             <Trophy className="h-5 w-5 text-[#3B82F6]" />
@@ -375,17 +375,17 @@ export default function PointsPage() {
           </div>
           <span className="rounded-full bg-[#EFF6FF] px-3 py-1 text-sm font-bold text-[#3B82F6]">+{GRAND_PRIZE_30} pts</span>
         </div>
-        <div className="mb-2 h-2.5 w-full overflow-hidden rounded-full bg-[#F3F4F6]">
+        <div className="mb-2 h-2.5 w-full overflow-hidden rounded-full bg-[#F3F2FF]">
           <div className="h-full rounded-full bg-[#3B82F6] transition-all duration-500" style={{ width: `${grandPrizePct}%` }} />
         </div>
-        <p className="text-xs text-[#6B7280]">
+        <p className="text-xs text-[#5A6178]">
           {grandPrizeProgress} / {GRAND_PRIZE_STREAK} consecutive days
           {grandPrizeProgress >= GRAND_PRIZE_STREAK ? ' — 🏆 Unlocked!' : ` — ${GRAND_PRIZE_STREAK - grandPrizeProgress} more to go`}
         </p>
       </div>
 
       {/* Referral card */}
-      <div className="rounded-3xl border border-[#E5E7EB] bg-white p-5 shadow-[0_8px_24px_rgba(17,24,39,0.06)]">
+      <div className="rounded-3xl border border-[#E7E5F6] bg-white p-5 shadow-[0_8px_24px_rgba(79,70,229,0.06)]">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
             <Zap className="h-5 w-5 text-[#3B82F6]" />
@@ -393,13 +393,13 @@ export default function PointsPage() {
           </div>
           <span className="rounded-full bg-[#EFF6FF] px-3 py-1 text-sm font-bold text-[#3B82F6]">+10 pts</span>
         </div>
-        <p className="text-xs text-[#6B7280] mb-3">
+        <p className="text-xs text-[#5A6178] mb-3">
           Share your link. When a friend joins and checks in, you earn 10 pts — they earn 5 pts.
           {referralCount > 0 && <span className="ml-1 font-semibold text-[#3B82F6]">{referralCount} referral{referralCount !== 1 ? 's' : ''} so far.</span>}
         </p>
         {walletAddress ? (
-          <div className="flex items-center gap-2 rounded-2xl bg-[#F5F6F8] border border-[#E5E7EB] px-3 py-2">
-            <Link2 className="h-4 w-4 text-[#6B7280] shrink-0" />
+          <div className="flex items-center gap-2 rounded-2xl bg-[#F6F5FF] border border-[#E7E5F6] px-3 py-2">
+            <Link2 className="h-4 w-4 text-[#5A6178] shrink-0" />
             <span className="flex-1 text-xs text-[#374151] truncate font-mono">{referralLink}</span>
             <button
               onClick={handleCopyReferral}
@@ -410,15 +410,15 @@ export default function PointsPage() {
             </button>
           </div>
         ) : (
-          <p className="text-xs text-[#9CA3AF]">Connect your wallet to get your referral link.</p>
+          <p className="text-xs text-[#8A90A8]">Connect your wallet to get your referral link.</p>
         )}
       </div>
 
       {/* Mobile history link */}
-      <div className="lg:hidden flex flex-col items-center justify-center rounded-3xl border border-[#E5E7EB] bg-white py-8 text-center shadow-sm">
+      <div className="lg:hidden flex flex-col items-center justify-center rounded-3xl border border-[#E7E5F6] bg-white py-8 text-center shadow-sm">
         <Circle className="h-8 w-8 text-[#BFDBFE] mb-2" />
         <p className="text-sm font-semibold text-[#1C1C1E]">On-chain history</p>
-        <p className="text-xs text-[#6B7280] mt-1">Your check-in history lives on Arc Mainnet.</p>
+        <p className="text-xs text-[#5A6178] mt-1">Your check-in history lives on Arc Mainnet.</p>
         <a href="/transactions" className="mt-3 text-xs font-semibold text-[#3B82F6] underline">View Activity tab</a>
       </div>
     </div>
@@ -428,17 +428,17 @@ export default function PointsPage() {
   const rightCol = (
     <div className="hidden lg:block lg:overflow-y-auto lg:h-full px-6 py-5 space-y-4">
       <div className="flex items-center justify-between">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#6B7280]">Tasks</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#5A6178]">Tasks</p>
         <span className="rounded-full bg-[#EFF6FF] px-3 py-1 text-[10px] font-semibold text-[#3B82F6] uppercase tracking-wide">Earn Points</span>
       </div>
       <div className="space-y-3">
         {TASKS.map(task => <TaskCard key={task.id} task={task} />)}
       </div>
       {/* History */}
-      <div className="flex flex-col items-center justify-center rounded-3xl border border-[#E5E7EB] bg-white py-8 text-center shadow-sm">
+      <div className="flex flex-col items-center justify-center rounded-3xl border border-[#E7E5F6] bg-white py-8 text-center shadow-sm">
         <Circle className="h-8 w-8 text-[#BFDBFE] mb-2" />
         <p className="text-sm font-semibold text-[#1C1C1E]">On-chain history</p>
-        <p className="text-xs text-[#6B7280] mt-1">Check-in history lives permanently on Arc Mainnet.</p>
+        <p className="text-xs text-[#5A6178] mt-1">Check-in history lives permanently on Arc Mainnet.</p>
         <a href="/transactions" className="mt-3 text-xs font-semibold text-[#3B82F6] underline">View Activity tab</a>
       </div>
     </div>
@@ -447,7 +447,7 @@ export default function PointsPage() {
   // Mobile tasks section
   const mobileTasksSection = (
     <div className="lg:hidden px-4 pb-8 space-y-3">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#6B7280] px-1">Tasks</p>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#5A6178] px-1">Tasks</p>
       {TASKS.map(task => <TaskCard key={task.id} task={task} />)}
     </div>
   );
@@ -455,7 +455,7 @@ export default function PointsPage() {
   return (
     <PageLayout fullWidth>
       <div className="w-full lg:h-[calc(100dvh-65px)] lg:grid lg:grid-cols-2 lg:gap-0">
-        <div className="lg:border-r lg:border-[#E5E7EB] lg:overflow-y-auto">
+        <div className="lg:border-r lg:border-[#E7E5F6] lg:overflow-y-auto">
           {leftCol}
           {mobileTasksSection}
         </div>

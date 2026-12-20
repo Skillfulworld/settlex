@@ -7,8 +7,8 @@ export const PENNY_FEATURES = {
   history: true,   // answer questions about the user's recent transactions
   balances: true,  // answer questions about the user's token balances
   send: true,      // prepare a send to a saved contact (user confirms on a card, then in the wallet)
-  swap: false,     // prepare a swap quote
-  bridge: false,   // prepare a bridge
+  swap: true,      // prepare a swap with a live quote (user confirms on a card, then in the wallet)
+  bridge: true,    // prepare a USDC bridge (user confirms on a card, then each step in the wallet)
 } as const;
 
 export type PennyFeature = keyof typeof PENNY_FEATURES;

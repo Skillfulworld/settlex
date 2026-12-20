@@ -198,8 +198,8 @@ const KIND_CONFIG: Record<Kind, { bg: string; text: string; icon: typeof Zap }> 
   swap:    { bg: 'bg-[#EDEBFF]', text: 'text-[#6D5DF6]',  icon: Repeat2       },
   bridge:  { bg: 'bg-[#E0F2FE]', text: 'text-[#0284C7]',  icon: Link2         },
   points:  { bg: 'bg-[#EFF6FF]', text: 'text-[#3B82F6]',  icon: Zap           },
-  approve: { bg: 'bg-[#F3F4F6]', text: 'text-[#6B7280]',  icon: ShieldCheck   },
-  other:   { bg: 'bg-[#F3F4F6]', text: 'text-[#6B7280]',  icon: ReceiptText   },
+  approve: { bg: 'bg-[#F3F2FF]', text: 'text-[#5A6178]',  icon: ShieldCheck   },
+  other:   { bg: 'bg-[#F3F2FF]', text: 'text-[#5A6178]',  icon: ReceiptText   },
 };
 
 function TxRow({ tx }: { tx: Row }) {
@@ -210,7 +210,7 @@ function TxRow({ tx }: { tx: Row }) {
     : '—';
 
   return (
-    <div className="flex items-center justify-between gap-3 px-4 py-3.5 border-b border-[#F3F4F6] last:border-0">
+    <div className="flex items-center justify-between gap-3 px-4 py-3.5 border-b border-[#F3F2FF] last:border-0">
       <div className="flex items-center gap-3 min-w-0">
         <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${cfg.bg} ${cfg.text}`}>
           <Icon className="h-4 w-4" />
@@ -220,7 +220,7 @@ function TxRow({ tx }: { tx: Row }) {
             {tx.title}
             {tx.failed && <span className="ml-2 rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-red-600">Failed</span>}
           </p>
-          <p className="truncate text-xs text-[#9CA3AF]">
+          <p className="truncate text-xs text-[#8A90A8]">
             {tx.detail}{tx.detail ? ' · ' : ''}{date}
           </p>
         </div>
@@ -346,7 +346,7 @@ export default function TransactionsHistoryPage() {
             <button
               onClick={load}
               disabled={isLoading}
-              className="flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-3 py-2 text-sm font-medium text-[#6B7280] shadow-sm disabled:opacity-50"
+              className="flex items-center gap-1.5 rounded-full border border-[#E7E5F6] bg-white px-3 py-2 text-sm font-medium text-[#5A6178] shadow-sm disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} />
               Refresh
@@ -355,19 +355,19 @@ export default function TransactionsHistoryPage() {
         </div>
 
         {!isConnected ? (
-          <div className="flex flex-col items-center justify-center rounded-[28px] border border-[#E5E7EB] bg-white py-16 text-center shadow-sm">
-            <ReceiptText className="h-10 w-10 text-[#E5E7EB] mb-3" />
+          <div className="flex flex-col items-center justify-center rounded-[28px] border border-[#E7E5F6] bg-white py-16 text-center shadow-sm">
+            <ReceiptText className="h-10 w-10 text-[#E7E5F6] mb-3" />
             <p className="font-semibold text-[#1C1C1E]">Connect your wallet</p>
-            <p className="text-sm text-[#6B7280] mt-1">Connect to see your on-chain activity.</p>
+            <p className="text-sm text-[#5A6178] mt-1">Connect to see your on-chain activity.</p>
           </div>
         ) : (
           <>
-            <div className="mb-4 flex items-center gap-3 rounded-[20px] border border-[#E5E7EB] bg-white px-4 py-3 shadow-[0_6px_18px_rgba(17,24,39,0.04)]">
-              <Search className="h-5 w-5 text-[#6B7280] shrink-0" />
+            <div className="mb-4 flex items-center gap-3 rounded-[20px] border border-[#E7E5F6] bg-white px-4 py-3 shadow-[0_6px_18px_rgba(79,70,229,0.04)]">
+              <Search className="h-5 w-5 text-[#5A6178] shrink-0" />
               <input
                 type="text"
                 placeholder="Search by address or tx hash"
-                className="w-full border-none bg-transparent text-[var(--md-sys-color-on-surface)] outline-none placeholder:text-[#6B7280] text-sm"
+                className="w-full border-none bg-transparent text-[var(--md-sys-color-on-surface)] outline-none placeholder:text-[#5A6178] text-sm"
                 value={searchTerm}
                 onChange={e => setSearchTerm(e.target.value)}
               />
@@ -378,7 +378,7 @@ export default function TransactionsHistoryPage() {
                 <button
                   key={f}
                   onClick={() => setFilter(f)}
-                  className={`rounded-full px-4 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${filter === f ? 'bg-[#3B82F6] text-white' : 'bg-[#F3F4F6] text-[#6B7280]'}`}
+                  className={`rounded-full px-4 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${filter === f ? 'bg-[#3B82F6] text-white' : 'bg-[#F3F2FF] text-[#5A6178]'}`}
                 >
                   {f}
                 </button>
@@ -391,7 +391,7 @@ export default function TransactionsHistoryPage() {
               </div>
             )}
 
-            <div className="overflow-hidden rounded-[28px] border border-[#E5E7EB] bg-white shadow-[0_8px_24px_rgba(17,24,39,0.06)]">
+            <div className="overflow-hidden rounded-[28px] border border-[#E7E5F6] bg-white shadow-[0_8px_24px_rgba(79,70,229,0.06)]">
               {isLoading ? (
                 <div className="flex items-center justify-center py-16">
                   <Loader2 className="h-6 w-6 animate-spin text-[#3B82F6]" />
@@ -404,7 +404,7 @@ export default function TransactionsHistoryPage() {
                     <ReceiptText className="h-7 w-7" />
                   </div>
                   <p className="font-semibold text-[#1C1C1E]">No transactions yet</p>
-                  <p className="text-sm text-[#6B7280] mt-1">Your sends, receives, swaps, bridges and points activity appear here.</p>
+                  <p className="text-sm text-[#5A6178] mt-1">Your sends, receives, swaps, bridges and points activity appear here.</p>
                 </div>
               )}
             </div>
@@ -414,7 +414,7 @@ export default function TransactionsHistoryPage() {
                 <button
                   onClick={loadMore}
                   disabled={isLoadingMore}
-                  className="inline-flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-5 py-2 text-sm font-semibold text-[#6B7280] shadow-sm disabled:opacity-50"
+                  className="inline-flex items-center gap-2 rounded-full border border-[#E7E5F6] bg-white px-5 py-2 text-sm font-semibold text-[#5A6178] shadow-sm disabled:opacity-50"
                 >
                   {isLoadingMore && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                   Load more
@@ -423,7 +423,7 @@ export default function TransactionsHistoryPage() {
             )}
 
             {!isLoading && transactions.length > 0 && (
-              <p className="mt-3 text-center text-[11px] text-[#9CA3AF]">
+              <p className="mt-3 text-center text-[11px] text-[#8A90A8]">
                 {source === 'zerion'
                   ? 'Activity on Arc Mainnet, powered by Zerion.'
                   : 'Showing recent activity (last 24 hours) read directly from Arc.'}

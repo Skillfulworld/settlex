@@ -91,20 +91,20 @@ export const PageBrandPanel = ({ swapMode }: { swapMode?: 'swap' | 'bridge' }) =
   const orbs = PANEL_ORBS[key] ?? PANEL_ORBS['/contacts'];
 
   return (
-    <div className="relative flex h-full w-full flex-col justify-center overflow-hidden bg-[#F5F6F8] px-12">
+    <div className="relative flex h-full w-full flex-col justify-center overflow-hidden bg-[#F6F5FF] px-12">
 
       {/* Gradient orbs — full-bleed from bottom-left, fade toward the app edge */}
       <div className={`pointer-events-none absolute -bottom-32 -left-32 h-[520px] w-[520px] rounded-full ${orbs.a} opacity-30 blur-[110px]`} />
       <div className={`pointer-events-none absolute bottom-1/4 -left-20 h-[360px] w-[360px] rounded-full ${orbs.b} opacity-20 blur-[90px]`} />
       <div className={`pointer-events-none absolute -top-16 left-1/4 h-[280px] w-[280px] rounded-full ${orbs.c} opacity-15 blur-[80px]`} />
       {/* Fade-to-page-color overlay — wipes color out toward the app/right edge */}
-      <div className="pointer-events-none absolute inset-y-0 right-0 w-2/3 bg-gradient-to-l from-[#F5F6F8] via-[#F5F6F8]/70 to-transparent" />
+      <div className="pointer-events-none absolute inset-y-0 right-0 w-2/3 bg-gradient-to-l from-[#F6F5FF] via-[#F6F5FF]/70 to-transparent" />
 
       {/* Text — free, not in a card, vertically centered, generous size */}
       <div className="relative z-10 max-w-sm">
         <p className="mb-5 text-[11px] font-bold tracking-[0.22em] uppercase" style={{ color: orbs.accent }}>{copy.eyebrow}</p>
         <h2 className="mb-5 text-5xl font-bold leading-[1.05] tracking-[-0.03em] text-[#1C1C1E] text-balance" style={{ fontFamily: 'var(--font-display, Space Grotesk, sans-serif)' }}>{copy.heading}</h2>
-        <p className="text-lg leading-relaxed text-[#6B7280] text-pretty">{copy.tagline}</p>
+        <p className="text-lg leading-relaxed text-[#5A6178] text-pretty">{copy.tagline}</p>
       </div>
     </div>
   );
@@ -176,22 +176,22 @@ export const WalletHeader = () => {
         )}
         <button
           onClick={() => setMenuOpen((prev) => !prev)}
-          className="flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-[#F3F4F6] px-3 py-2 shadow-[0_8px_24px_rgba(17,24,39,0.06)]"
+          className="flex items-center gap-2 rounded-full border border-[#E7E5F6] bg-[#F3F2FF] px-3 py-2 shadow-[0_8px_24px_rgba(79,70,229,0.06)]"
         >
           <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#EDEBFF] text-[#6D5DF6]">
             <Wallet className="h-4 w-4" />
           </div>
           <div className="text-left">
             <div className="text-sm font-semibold text-[#1C1C1E]">{walletName || 'Connected Wallet'}</div>
-            <div className="text-xs text-[#6B7280]">{walletAddress ? `${walletAddress.slice(0, 6)}...${walletAddress.slice(-4)}` : 'Connected'}</div>
+            <div className="text-xs text-[#5A6178]">{walletAddress ? `${walletAddress.slice(0, 6)}...${walletAddress.slice(-4)}` : 'Connected'}</div>
           </div>
         </button>
 
         {menuOpen && (
-          <div className="absolute right-0 top-14 z-50 w-56 rounded-2xl border border-[#E5E7EB] bg-[#F5F6F8] p-2 shadow-[0_14px_36px_rgba(17,24,39,0.12)]">
+          <div className="absolute right-0 top-14 z-50 w-56 rounded-2xl border border-[#E7E5F6] bg-[#F6F5FF] p-2 shadow-[0_14px_36px_rgba(79,70,229,0.12)]">
             {/* Network badge — suppress wrong-network warning on swap/bridge page */}
             {isArcMainnet || suppressWrongNetwork ? (
-              <div className="mb-2 px-2 py-1 text-xs font-semibold uppercase tracking-[0.24em] text-[#6B7280]">
+              <div className="mb-2 px-2 py-1 text-xs font-semibold uppercase tracking-[0.24em] text-[#5A6178]">
                 {isArcMainnet ? '🟣 Arc Mainnet' : `⛓ ${getChainDisplayName(chainId)}`}
               </div>
             ) : (
@@ -202,10 +202,10 @@ export const WalletHeader = () => {
                 🔴 Wrong Network — {getChainDisplayName(chainId)} · Tap to switch
               </button>
             )}
-            <div className="mb-2 break-all px-2 text-xs text-[#6B7280]">
+            <div className="mb-2 break-all px-2 text-xs text-[#5A6178]">
               {walletAddress ? `${walletAddress.slice(0, 6)}...${walletAddress.slice(-4)}` : 'Connected'}
             </div>
-            <button onClick={handleCopy} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm text-[#1C1C1E] hover:bg-[#F3F4F6]">
+            <button onClick={handleCopy} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm text-[#1C1C1E] hover:bg-[#F3F2FF]">
               <Copy className="h-4 w-4" />
               Copy Address
             </button>
@@ -282,8 +282,8 @@ export const DesktopTopNav = () => {
               href={href}
               className={`px-4 py-2 rounded-xl text-sm font-semibold transition-colors ${
                 isActive
-                  ? 'bg-white/20 text-white shadow-sm'
-                  : 'text-white/60 hover:text-white hover:bg-white/10'
+                  ? 'bg-[#FFE3EE] text-[#B4236B] shadow-sm'
+                  : 'text-white/85 hover:text-white hover:bg-white/10'
               }`}
             >
               {label}
@@ -314,7 +314,7 @@ export const Button = ({ children, variant = 'primary', className = '', ...props
 
 // --- Card ---
 export const Card = ({ children, className = '' }: { children: ReactNode; className?: string }) => (
-  <div className={`rounded-[28px] border border-[#E5E7EB] bg-white p-5 shadow-[0_8px_24px_rgba(17,24,39,0.06)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(17,24,39,0.08)] ${className}`}>
+  <div className={`rounded-[28px] border border-[#E7E5F6] bg-white p-5 shadow-[0_8px_24px_rgba(79,70,229,0.06)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(79,70,229,0.08)] ${className}`}>
     {children}
   </div>
 );
@@ -323,20 +323,20 @@ export const Card = ({ children, className = '' }: { children: ReactNode; classN
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const Input = ({ label, ...props }: any) => (
   <div className="flex w-full flex-col gap-2">
-    {label && <label className="ml-1 text-sm font-medium text-[#6B7280]">{label}</label>}
-    <input className="w-full rounded-2xl border border-[#E5E7EB] bg-[#F5F6F8] px-4 py-3 text-[var(--md-sys-color-on-surface)] outline-none transition-all duration-200 focus:border-[var(--md-sys-color-primary)]" {...props} />
+    {label && <label className="ml-1 text-sm font-medium text-[#5A6178]">{label}</label>}
+    <input className="w-full rounded-2xl border border-[#E7E5F6] bg-[#F6F5FF] px-4 py-3 text-[var(--md-sys-color-on-surface)] outline-none transition-all duration-200 focus:border-[var(--md-sys-color-primary)]" {...props} />
   </div>
 );
 
 // --- SearchBar ---
 export const SearchBar = ({ value, onChange }: { value: string; onChange: (v: string) => void }) => (
   <div className="sticky top-0 z-10 bg-[var(--md-sys-color-background)] pb-2 pt-2">
-    <div className="flex items-center gap-3 rounded-[20px] border border-[#E5E7EB] bg-[#F5F6F8] px-4 py-3 shadow-[0_6px_18px_rgba(17,24,39,0.04)]">
-      <Search className="h-5 w-5 text-[#6B7280]" />
+    <div className="flex items-center gap-3 rounded-[20px] border border-[#E7E5F6] bg-[#F6F5FF] px-4 py-3 shadow-[0_6px_18px_rgba(79,70,229,0.04)]">
+      <Search className="h-5 w-5 text-[#5A6178]" />
       <input
         type="text"
         placeholder="Search contacts"
-        className="w-full border-none bg-transparent text-[var(--md-sys-color-on-surface)] outline-none placeholder:text-[#6B7280]"
+        className="w-full border-none bg-transparent text-[var(--md-sys-color-on-surface)] outline-none placeholder:text-[#5A6178]"
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />
@@ -352,7 +352,7 @@ export const WalletCard = ({ wallet }: { wallet: any }) => {
     'MetaMask': 'text-[#FF7A59] bg-[#FFF0EA]',
     'Phantom': 'text-[#4DA3FF] bg-[#EAF4FF]',
   };
-  const color = providerColors[wallet.provider] || 'text-[#6B7280] bg-[#F3F4F6]';
+  const color = providerColors[wallet.provider] || 'text-[#5A6178] bg-[#F3F2FF]';
 
   return (
     <Card className="mb-3 flex items-center justify-between">
@@ -362,7 +362,7 @@ export const WalletCard = ({ wallet }: { wallet: any }) => {
         </div>
         <div>
           <div className="font-semibold text-[var(--md-sys-color-on-surface)]">{wallet.name}</div>
-          <div className="text-xs text-[#6B7280]">{wallet.provider} • {wallet.address}</div>
+          <div className="text-xs text-[#5A6178]">{wallet.provider} • {wallet.address}</div>
         </div>
       </div>
       {wallet.isDefault && (
@@ -377,14 +377,14 @@ export const WalletCard = ({ wallet }: { wallet: any }) => {
 // --- TransactionCard ---
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const TransactionCard = ({ tx }: { tx: any }) => (
-  <div className="flex items-center justify-between border-b border-[#E5E7EB] p-4 last:border-0 transition-colors hover:bg-[#F9FAFB]">
+  <div className="flex items-center justify-between border-b border-[#E7E5F6] p-4 last:border-0 transition-colors hover:bg-[#F9FAFB]">
     <div className="flex items-center gap-4">
       <div className={`flex h-10 w-10 items-center justify-center rounded-full ${tx.type === 'sent' ? 'bg-[#FDECEC] text-[#D64545]' : 'bg-[#EAF4FF] text-[#4DA3FF]'}`}>
         {tx.type === 'sent' ? <ArrowUpRight className="h-5 w-5" /> : <ArrowDownLeft className="h-5 w-5" />}
       </div>
       <div>
         <div className="font-medium text-[var(--md-sys-color-on-surface)]">{tx.contact || 'Unknown'}</div>
-        <div className="text-xs text-[#6B7280]">{tx.date} • {tx.wallet}</div>
+        <div className="text-xs text-[#5A6178]">{tx.date} • {tx.wallet}</div>
       </div>
     </div>
     <div className="text-right">
@@ -408,7 +408,7 @@ export const HealthBadge = ({ label }: { label: string }) => {
     'EOA Wallet': 'bg-[#EDEBFF] text-[#2F2A6B]',
   };
   return (
-    <span className={`rounded-full px-3 py-1 text-xs font-medium ${colors[label] || 'bg-[#F3F4F6] text-[#6B7280]'}`}>
+    <span className={`rounded-full px-3 py-1 text-xs font-medium ${colors[label] || 'bg-[#F3F2FF] text-[#5A6178]'}`}>
       {label}
     </span>
   );
@@ -417,7 +417,7 @@ export const HealthBadge = ({ label }: { label: string }) => {
 // --- SectionHeader ---
 export const SectionHeader = ({ title, action }: { title: string; action?: ReactNode }) => (
   <div className="mb-3 mt-8 flex items-center justify-between px-1">
-    <h3 className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#6B7280]">{title}</h3>
+    <h3 className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#5A6178]">{title}</h3>
     {action}
   </div>
 );
@@ -436,22 +436,34 @@ export const BottomNavigation = () => {
   ];
 
   return (
-    <div className="lg:hidden fixed bottom-0 left-0 z-50 flex w-full items-center justify-around border-t border-[#334155] bg-[#1E293B] px-1 py-1.5 shadow-[0_-10px_24px_rgba(15,23,42,0.24)] backdrop-blur">
+    <nav
+      aria-label="Main"
+      className="lg:hidden fixed bottom-0 left-0 z-50 flex w-full items-center justify-around gap-0.5 border-t border-white/10 bg-[#16334F] px-1.5 pt-1.5 pb-[max(6px,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(22,51,79,0.35)]"
+    >
       {links.map(({ href, label, icon: Icon }) => {
         const isActive = pathname === href;
         return (
-          <Link key={href} href={href} className={`flex flex-col items-center gap-0.5 rounded-xl px-1.5 py-1.5 transition-all duration-200 min-w-0 flex-1 ${isActive ? 'text-[#6F3FF5]' : 'text-[#94A3B8] hover:text-white'}`}>
-            <div className={`relative rounded-full p-1.5 ${isActive ? 'bg-[#6F3FF5]/20 shadow-sm' : ''}`}>
-              <Icon className="h-[18px] w-[18px]" />
+          <Link
+            key={href}
+            href={href}
+            aria-current={isActive ? 'page' : undefined}
+            className={`relative flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-2xl px-1 py-1.5 transition-colors duration-200 active:scale-95 ${
+              isActive
+                ? 'bg-[#FFE3EE] text-[#B4236B] shadow-[0_2px_10px_rgba(255,160,200,0.35)]'
+                : 'text-white hover:bg-white/10'
+            }`}
+          >
+            <span className="relative">
+              <Icon className="h-[19px] w-[19px]" />
               {href === '/points' && isCheckInAvailable && (
-                <span className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-[#D64545]" />
+                <span className="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-[#F43F5E] ring-2 ring-[#16334F]" />
               )}
-            </div>
-            <span className="text-[9px] font-semibold truncate w-full text-center">{label}</span>
+            </span>
+            <span className="w-full truncate text-center text-[10px] font-semibold leading-tight">{label}</span>
           </Link>
         );
       })}
-    </div>
+    </nav>
   );
 };
 

@@ -41,17 +41,17 @@ export default function ContactDetailsPage({ params }: { params: { id: string } 
 
       <div className="px-4 pt-14 text-center">
         <h1 className="text-2xl font-semibold text-[var(--md-sys-color-on-background)]">{contact.name}</h1>
-        <div className="mt-1 text-sm font-medium text-[#6B7280]">{contact.defaultProvider}</div>
+        <div className="mt-1 text-sm font-medium text-[#5A6178]">{contact.defaultProvider}</div>
       </div>
 
       <div className="mt-8 flex justify-center gap-6 px-4">
         <button onClick={() => setShowSendFlow(true)} className="flex flex-col items-center gap-2 group">
           <div className="rounded-2xl bg-[#EDEBFF] p-4 text-[#6D5DF6] transition-colors group-hover:bg-[#DDD7FF]"><Send className="h-4 w-4" /></div>
-          <span className="text-xs font-semibold text-[#6B7280] group-hover:text-[#6D5DF6]">Send</span>
+          <span className="text-xs font-semibold text-[#5A6178] group-hover:text-[#6D5DF6]">Send</span>
         </button>
         <Link href={`/contacts/${contact.id}/edit`} className="flex flex-col items-center gap-2 group">
           <Button variant="tonal" className="!p-4 rounded-2xl"><Pencil className="h-4 w-4" /></Button>
-          <span className="text-xs font-semibold text-[#6B7280] group-hover:text-[#6D5DF6]">Edit</span>
+          <span className="text-xs font-semibold text-[#5A6178] group-hover:text-[#6D5DF6]">Edit</span>
         </Link>
         <button onClick={() => setShowDeleteConfirm(true)} className="flex flex-col items-center gap-2 group">
           <div className="rounded-2xl bg-[#FDECEC] p-4 text-[#D64545] transition-colors group-hover:bg-[#F9D7D7]"><Trash2 className="h-4 w-4" /></div>
@@ -61,9 +61,9 @@ export default function ContactDetailsPage({ params }: { params: { id: string } 
 
       {showDeleteConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-sm rounded-[32px] border border-[#E5E7EB] bg-white p-8 shadow-[0_16px_40px_rgba(17,24,39,0.16)]">
+          <div className="w-full max-w-sm rounded-[32px] border border-[#E7E5F6] bg-white p-8 shadow-[0_16px_40px_rgba(79,70,229,0.16)]">
             <h2 className="mb-3 text-2xl font-semibold text-[#1C1C1E]">Delete contact?</h2>
-            <p className="mb-8 text-sm leading-6 text-[#6B7280]">Are you sure you want to delete {contact.name}? This action cannot be undone.</p>
+            <p className="mb-8 text-sm leading-6 text-[#5A6178]">Are you sure you want to delete {contact.name}? This action cannot be undone.</p>
             <div className="flex gap-3">
               <Button className="flex-1" variant="tonal" onClick={() => setShowDeleteConfirm(false)}>Cancel</Button>
               <Button className="flex-1 bg-[#D64545] text-white" onClick={handleDelete}>Delete</Button>
@@ -103,7 +103,7 @@ export default function ContactDetailsPage({ params }: { params: { id: string } 
               <HealthBadge key={h} label={h} />
             ))}
           </div>
-          <div className="flex items-start gap-2 text-sm leading-6 text-[#6B7280]">
+          <div className="flex items-start gap-2 text-sm leading-6 text-[#5A6178]">
             <ShieldCheck className="mt-1 h-4 w-4 text-[#4DA3FF]" />
             <span>This address has been verified against the Arc Network registry and shows no suspicious activity in the last 90 days.</span>
           </div>
@@ -121,7 +121,7 @@ export default function ContactDetailsPage({ params }: { params: { id: string } 
               <TransactionCard key={t.id} tx={{ ...t, contact: contact.name, wallet: contact.defaultProvider }} />
             ))
           ) : (
-            <div className="p-8 text-center text-sm text-[#6B7280]">No recent transactions.</div>
+            <div className="p-8 text-center text-sm text-[#5A6178]">No recent transactions.</div>
           )}
         </Card>
       </div>

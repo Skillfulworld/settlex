@@ -2,6 +2,7 @@ import { supabaseAdmin } from '@/lib/supabase';
 import type { GeminiTool } from './gemini';
 import { PENNY_FEATURES } from './features';
 import { cleanName } from './prompt';
+import { PREPARE_SWAP, PREPARE_BRIDGE } from './tradeActions';
 
 export const PREPARE_SEND = 'prepare_send';
 
@@ -46,6 +47,41 @@ export function availableTools(): GeminiTool[] {
           token: { type: 'string', enum: ['USDC'], description: 'Only USDC is supported for sends right now.' },
         },
         required: ['recipient', 'amount'],
+      },
+    });
+  }
+  if (PENNY_FEATURES.swap) {
+    tools.push({
+      name: PREPARE_SWAP,
+      description:
+        'Prepare a token swap on Arc Mainnet for the user to review and confirm. This does NOT swap anything: the app fetches a live quote and shows a card, ' +
+        'and the user confirms in their wallet. Only call it when you know the two tokens and either an amount or a share of their balance; otherwise ask.',
+      parameters: {
+        type: 'object',
+        properties: {
+          from_token: { type: 'string', enum: ['USDC', 'EURC', 'cirBTC'], description: 'The token the user wants to sell.' },
+          to_token: { type: 'string', enum: ['USDC', 'EURC', 'cirBTC'], description: 'The token the user wants to receive.' },
+          amount: { type: 'string', description: 'How much of from_token to sell, as a plain decimal string such as "10" or "0.5". Leave out if you use percent.' },
+          percent: { type: 'string', enum: ['25', '50', '75', '100'], description: 'Instead of amount: this share of the user\'s from_token balance (for "half", use 50).' },
+        },
+        required: ['from_token', 'to_token'],
+      },
+    });
+  }
+  if (PENNY_FEATURES.bridge) {
+    tools.push({
+      name: PREPARE_BRIDGE,
+      description:
+        'Prepare a USDC bridge between two chains for the user to review and confirm. This does NOT move anything: the app shows a card and the user confirms each step in their wallet. ' +
+        'Only USDC can be bridged. Only call it when you know the destination chain and the amount; otherwise ask.',
+      parameters: {
+        type: 'object',
+        properties: {
+          to_chain: { type: 'string', enum: ['Arc', 'Ethereum', 'Base', 'Arbitrum', 'Optimism', 'Polygon', 'Avalanche'], description: 'The chain to send USDC to.' },
+          from_chain: { type: 'string', enum: ['Arc', 'Ethereum', 'Base', 'Arbitrum', 'Optimism', 'Polygon', 'Avalanche'], description: 'The chain to send USDC from. Default Arc if the user does not say.' },
+          amount: { type: 'string', description: 'How much USDC to bridge, as a plain decimal string such as "25".' },
+        },
+        required: ['to_chain', 'amount'],
       },
     });
   }

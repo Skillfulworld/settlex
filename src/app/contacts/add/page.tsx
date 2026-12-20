@@ -35,7 +35,7 @@ export default function AddContactPage() {
   return (
     <div className="min-h-screen bg-[var(--md-sys-color-background)] p-4">
       <div className="flex items-center gap-4 py-6">
-        <button onClick={() => router.back()} className="rounded-full border border-[#E5E7EB] bg-white p-2 text-[#1C1C1E] shadow-sm">
+        <button onClick={() => router.back()} className="rounded-full border border-[#E7E5F6] bg-white p-2 text-[#1C1C1E] shadow-sm">
           <X className="h-6 w-6" />
         </button>
         <h1 className="text-2xl font-semibold text-[var(--md-sys-color-on-background)]">Create contact</h1>
@@ -47,7 +47,7 @@ export default function AddContactPage() {
         </div>
       </div>
 
-      <div className="space-y-6 rounded-[32px] border border-[#E5E7EB] bg-white p-5 shadow-[0_8px_24px_rgba(17,24,39,0.06)]">
+      <div className="space-y-6 rounded-[32px] border border-[#E7E5F6] bg-white p-5 shadow-[0_8px_24px_rgba(79,70,229,0.06)]">
         <Input label="Full name" placeholder="e.g. Alice Johnson" value={name} onChange={(e: any) => setName(e.target.value)} />
 
         <SectionHeader title="Contact Info" />

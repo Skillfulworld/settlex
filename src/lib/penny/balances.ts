@@ -5,7 +5,7 @@ const ARC_RPC = 'https://rpc.mainnet.arc.io';
 const TOKENS = [
   { symbol: 'USDC', address: '0x3600000000000000000000000000000000000000', decimals: 6 },
   { symbol: 'EURC', address: '0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1', decimals: 6 },
-  { symbol: 'cirBTC', address: '0x1E0049783F008A0085193E00003D00cd54003c71', decimals: 8 },
+  { symbol: 'cirBTC', address: '0x171a4217b86a807a64eb94757db6849fb4bdbaa0', decimals: 8 },
 ];
 
 export interface TokenBalance { symbol: string; amount: string }

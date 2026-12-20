@@ -113,20 +113,23 @@ function buildCard(contact: ContactLite | null, wallet: WalletLite | null, addre
 
 /** Pick the wallet to pay (or ask), once the contact is known. */
 function pickWallet(contact: ContactLite, amount: string, ctx: ResolveContext, ownerCheck = true): SendResolution {
-  const wallets = validWallets(contact);
-  if (wallets.length === 0) {
+  const all = validWallets(contact);
+  if (all.length === 0) {
     return { type: 'text', text: `${contact.name} doesn't have a wallet address saved yet. Add one on the Contacts page and I'll set up the payment.` };
   }
-  let chosen: WalletLite | undefined = wallets.length === 1 ? wallets[0] : wallets.find((w) => w.isDefault);
+  // A payment to your own wallet makes no sense, so those wallets are never offered
+  const isOwn = (w: WalletLite) => !!ctx.ownAddress && w.address!.toLowerCase() === ctx.ownAddress.toLowerCase();
+  const wallets = ownerCheck ? all.filter((w) => !isOwn(w)) : all;
+  if (wallets.length === 0) {
+    return { type: 'text', text: `${contact.name}'s saved wallet is your own, so there's nothing to send. Did you mean someone else?` };
+  }
+  const chosen: WalletLite | undefined = wallets.length === 1 ? wallets[0] : wallets.find((w) => w.isDefault);
   if (!chosen) {
     return {
       type: 'choices',
       text: `${contact.name} has ${wallets.length} wallets saved. Which one should I use?`,
       choices: wallets.map((w) => ({ label: walletLabel(w), draft: { kind: 'wallet', contactId: contact.id, walletKey: walletKey(w), amount } })),
     };
-  }
-  if (ownerCheck && ctx.ownAddress && chosen.address!.toLowerCase() === ctx.ownAddress.toLowerCase()) {
-    return { type: 'text', text: `That wallet is your own, so there's nothing to send. Did you mean someone else?` };
   }
   return { type: 'card', card: buildCard(contact, chosen, chosen.address!, amount) };
 }

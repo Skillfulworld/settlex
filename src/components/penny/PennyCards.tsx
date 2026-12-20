@@ -9,7 +9,7 @@ const EXPLORER = 'https://explorer.arc.io';
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-3">
-      <dt className="shrink-0 text-[#6B7280]">{label}</dt>
+      <dt className="shrink-0 text-[#5A6178]">{label}</dt>
       <dd className="min-w-0 text-right font-medium text-[#111827]">{children}</dd>
     </div>
   );
@@ -30,16 +30,16 @@ export function SendCard({
   const explorerHref = card.explorerUrl || (card.txHash ? `${EXPLORER}/tx/${card.txHash}` : null);
 
   return (
-    <div className="ml-10 max-w-[90%] rounded-2xl border border-[#E5E7EB] bg-white p-3.5 shadow-[0_1px_2px_rgba(16,24,40,0.04)]" data-testid="send-card">
+    <div className="ml-10 max-w-[90%] rounded-2xl border border-[#E7E5F6] bg-white p-3.5 shadow-[0_1px_2px_rgba(16,24,40,0.04)]" data-testid="send-card">
       <div className="flex items-center justify-between">
-        <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6B7280]">Send USDC</span>
+        <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5A6178]">Send USDC</span>
         {card.status === 'success' && <span className="rounded-full bg-[#ECFDF3] px-2 py-0.5 text-[11px] font-semibold text-[#15803D]">Sent</span>}
-        {card.status === 'cancelled' && <span className="rounded-full bg-[#F3F4F6] px-2 py-0.5 text-[11px] font-semibold text-[#6B7280]">Cancelled</span>}
-        {(card.status === 'review' && expired) && <span className="rounded-full bg-[#F3F4F6] px-2 py-0.5 text-[11px] font-semibold text-[#6B7280]">Expired</span>}
+        {card.status === 'cancelled' && <span className="rounded-full bg-[#F3F2FF] px-2 py-0.5 text-[11px] font-semibold text-[#5A6178]">Cancelled</span>}
+        {(card.status === 'review' && expired) && <span className="rounded-full bg-[#F3F2FF] px-2 py-0.5 text-[11px] font-semibold text-[#5A6178]">Expired</span>}
       </div>
 
       <p className="mt-1.5 text-[28px] font-bold leading-none tracking-[-0.02em] text-[#111827] tabular-nums" style={display}>
-        {card.amount} <span className="text-[15px] font-semibold text-[#6B7280]">USDC</span>
+        {card.amount} <span className="text-[15px] font-semibold text-[#5A6178]">USDC</span>
       </p>
 
       <dl className="mt-3 space-y-1.5 text-[13px]">
@@ -66,11 +66,11 @@ export function SendCard({
 
       {card.status === 'review' && !expired && (
         <>
-          <p className="mt-3 text-[12px] leading-snug text-[#6B7280]">
+          <p className="mt-3 text-[12px] leading-snug text-[#5A6178]">
             Your wallet will ask you to confirm 1 transaction. The network fee is paid in USDC.
           </p>
           <div className="mt-3 grid grid-cols-2 gap-2">
-            <button type="button" onClick={onCancel} className="h-11 rounded-full border border-[#E5E7EB] bg-white text-[14px] font-semibold text-[#374151] transition-colors hover:bg-[#F9FAFB]">
+            <button type="button" onClick={onCancel} className="h-11 rounded-full border border-[#E7E5F6] bg-white text-[14px] font-semibold text-[#374151] transition-colors hover:bg-[#F9FAFB]">
               Cancel
             </button>
             <button type="button" onClick={onConfirm} className="h-11 rounded-full bg-[#6D5DF6] text-[14px] font-semibold text-white transition-colors hover:bg-[#5B4BE0]">
@@ -81,7 +81,7 @@ export function SendCard({
       )}
 
       {card.status === 'review' && expired && (
-        <p className="mt-3 text-[12px] leading-snug text-[#6B7280]">This request is too old. Ask me again and I&apos;ll set it up fresh.</p>
+        <p className="mt-3 text-[12px] leading-snug text-[#5A6178]">This request is too old. Ask me again and I&apos;ll set it up fresh.</p>
       )}
 
       {card.status === 'sending' && (
@@ -102,7 +102,7 @@ export function SendCard({
         </div>
       )}
 
-      {card.status === 'cancelled' && <p className="mt-3 text-[12px] text-[#6B7280]">Nothing was sent.</p>}
+      {card.status === 'cancelled' && <p className="mt-3 text-[12px] text-[#5A6178]">Nothing was sent.</p>}
 
       {card.status === 'error' && (
         <div className="mt-3 space-y-2">

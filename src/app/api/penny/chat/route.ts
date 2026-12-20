@@ -11,6 +11,7 @@ import { generate, PennyAiError, type GeminiContent } from '@/lib/penny/gemini';
 import { buildSystemPrompt, sanitizeContext } from '@/lib/penny/prompt';
 import { availableTools, runTool, PREPARE_SEND } from '@/lib/penny/tools';
 import { validateSendArgs, ADDRESS_PATTERN, type SendAction } from '@/lib/penny/sendAction';
+import { PREPARE_SWAP, PREPARE_BRIDGE, validateSwapArgs, validateBridgeArgs, type SwapAction, type BridgeAction } from '@/lib/penny/tradeActions';
 import { hitDailyLimit } from '@/lib/penny/limits';
 
 export const dynamic = 'force-dynamic';
@@ -72,7 +73,7 @@ export async function POST(req: NextRequest) {
 
   try {
     let reply = '';
-    let action: SendAction | undefined;
+    let action: SendAction | SwapAction | BridgeAction | undefined;
     for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
       const content = await generate({ system, contents, tools: round < MAX_TOOL_ROUNDS ? tools : [] });
       const calls = content.parts.filter((p) => p.functionCall);
@@ -80,18 +81,27 @@ export async function POST(req: NextRequest) {
         reply = content.parts.map((p) => (typeof p.text === 'string' ? p.text : '')).join('').trim();
         break;
       }
-      // A payment request: validate it and hand it to the browser as a card. Nothing is sent here.
-      const sendCall = calls.find((p) => p.functionCall!.name === PREPARE_SEND);
-      let sendError: { reason: string } | null = null;
-      if (sendCall) {
-        const checked = validateSendArgs((sendCall.functionCall!.args ?? {}) as Record<string, unknown>);
-        if (checked.ok) {
-          action = checked.action;
-          reply = content.parts.map((p) => (typeof p.text === 'string' ? p.text : '')).join('').trim()
-            || `Got it! Here is the payment of ${checked.action.amount} USDC. Please review it below.`;
-          break;
+      // A payment, swap or bridge request: validate it and hand it to the browser as a card. Nothing is done here.
+      const tradeCall = calls.find((p) => [PREPARE_SEND, PREPARE_SWAP, PREPARE_BRIDGE].includes(p.functionCall!.name));
+      let tradeError: { reason: string } | null = null;
+      if (tradeCall) {
+        const args = (tradeCall.functionCall!.args ?? {}) as Record<string, unknown>;
+        const said = content.parts.map((p) => (typeof p.text === 'string' ? p.text : '')).join('').trim();
+        const name = tradeCall.functionCall!.name;
+        if (name === PREPARE_SEND) {
+          const checked = validateSendArgs(args);
+          if (checked.ok) { action = checked.action; reply = said || `Got it! Here is the payment of ${checked.action.amount} USDC. Please review it below.`; break; }
+          tradeError = { reason: checked.reason };
+        } else if (name === PREPARE_SWAP) {
+          const checked = validateSwapArgs(args);
+          if (checked.ok) { action = checked.action; reply = said || 'Let me get you a live quote.'; break; }
+          tradeError = { reason: checked.reason };
+        } else {
+          const checked = validateBridgeArgs(args);
+          if (checked.ok) { action = checked.action; reply = said || 'Got it! Here is the bridge. Please review it below.'; break; }
+          tradeError = { reason: checked.reason };
         }
-        sendError = { reason: checked.reason };       // let the model ask the user a question instead
+        // let the model ask the user a question instead
       }
 
       // Run the (read-only) tools, then give the results back to the model.
@@ -101,8 +111,8 @@ export async function POST(req: NextRequest) {
           functionResponse: {
             name: p.functionCall!.name,
             response:
-              p.functionCall!.name === PREPARE_SEND
-                ? { error: sendError?.reason ?? 'invalid_arguments', note: 'Nothing was prepared. Ask the user for the missing or valid detail. Only USDC is supported.' }
+              [PREPARE_SEND, PREPARE_SWAP, PREPARE_BRIDGE].includes(p.functionCall!.name)
+                ? { error: tradeError?.reason ?? 'invalid_arguments', note: 'Nothing was prepared. Ask the user for the missing or valid detail. Sends only support USDC; swaps support USDC, EURC and cirBTC; bridges only USDC between Arc, Ethereum, Base, Arbitrum, Optimism, Polygon and Avalanche.' }
                 : await runTool(p.functionCall!.name, (p.functionCall!.args ?? {}) as Record<string, unknown>, { wallet, origin }),
           },
         })),

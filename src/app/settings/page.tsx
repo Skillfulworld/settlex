@@ -98,7 +98,7 @@ export default function SettingsPage() {
           )}
           <div>
             <div className="font-semibold text-[#2F2A6B]">{profile.name}</div>
-            <div className="text-sm text-[#6B7280]">{profile.username}</div>
+            <div className="text-sm text-[#5A6178]">{profile.username}</div>
           </div>
           <ChevronRight className="ml-auto h-5 w-5 text-[#6D5DF6]" />
         </Card>
@@ -115,16 +115,16 @@ export default function SettingsPage() {
           type="button"
           onClick={handleUpdateContacts}
           disabled={syncStatus === 'syncing'}
-          className="flex w-full items-center gap-4 rounded-[24px] border border-[#E5E7EB] bg-white p-4 text-left transition-colors hover:bg-[#F9FAFB] disabled:opacity-70"
+          className="flex w-full items-center gap-4 rounded-[24px] border border-[#E7E5F6] bg-white p-4 text-left transition-colors hover:bg-[#F9FAFB] disabled:opacity-70"
         >
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EDEBFF] text-[#6D5DF6]">
             <RefreshCw className={`h-5 w-5 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`} />
           </div>
           <div className="flex-1">
             <div className="font-medium text-[#1C1C1E]">Update user info</div>
-            <div className="text-sm text-[#6B7280]">{contactsStatusText}</div>
+            <div className="text-sm text-[#5A6178]">{contactsStatusText}</div>
           </div>
-          <ChevronRight className="h-5 w-5 text-[#6B7280]" />
+          <ChevronRight className="h-5 w-5 text-[#5A6178]" />
         </button>
 
         <SectionHeader title="About" />
@@ -135,16 +135,16 @@ export default function SettingsPage() {
         <button
           type="button"
           onClick={() => setContactOpen(true)}
-          className="flex w-full items-center gap-4 rounded-[24px] border border-[#E5E7EB] bg-white p-4 text-left transition-colors hover:bg-[#F9FAFB]"
+          className="flex w-full items-center gap-4 rounded-[24px] border border-[#E7E5F6] bg-white p-4 text-left transition-colors hover:bg-[#F9FAFB]"
         >
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EDEBFF] text-[#6D5DF6]">
             <MessageCircle className="h-5 w-5" />
           </div>
           <div className="flex-1">
             <div className="font-medium text-[#1C1C1E]">Contact us</div>
-            <div className="text-sm text-[#6B7280]">Reach us on X or by email</div>
+            <div className="text-sm text-[#5A6178]">Reach us on X or by email</div>
           </div>
-          <ChevronRight className="h-5 w-5 text-[#6B7280]" />
+          <ChevronRight className="h-5 w-5 text-[#5A6178]" />
         </button>
       </div>
 
@@ -152,8 +152,8 @@ export default function SettingsPage() {
 
       {dialog && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/35 px-4">
-          <div className="w-full max-w-sm rounded-[28px] border border-[#E5E7EB] bg-white p-5 shadow-[0_20px_50px_rgba(17,24,39,0.18)]">
-            <div className="mb-3 text-[11px] font-semibold uppercase tracking-[0.24em] text-[#6B7280]">{dialog.title}</div>
+          <div className="w-full max-w-sm rounded-[28px] border border-[#E7E5F6] bg-white p-5 shadow-[0_20px_50px_rgba(79,70,229,0.18)]">
+            <div className="mb-3 text-[11px] font-semibold uppercase tracking-[0.24em] text-[#5A6178]">{dialog.title}</div>
             <div className="whitespace-pre-line text-sm leading-6 text-[#1C1C1E]">{dialog.message}</div>
             <button onClick={() => setDialog(null)} className="mt-5 rounded-2xl bg-[#6D5DF6] px-4 py-2.5 text-sm font-semibold text-white">
               Close
@@ -168,21 +168,21 @@ export default function SettingsPage() {
 
 function SettingItem({ title, description, onClick }: { title: string; description?: string; onClick?: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="flex w-full items-center gap-4 rounded-[24px] border border-[#E5E7EB] bg-white p-4 text-left transition-colors hover:bg-[#F9FAFB]">
+    <button type="button" onClick={onClick} className="flex w-full items-center gap-4 rounded-[24px] border border-[#E7E5F6] bg-white p-4 text-left transition-colors hover:bg-[#F9FAFB]">
       <div className="flex-1">
         <div className="font-medium text-[#1C1C1E]">{title}</div>
-        {description && <div className="text-sm text-[#6B7280]">{description}</div>}
+        {description && <div className="text-sm text-[#5A6178]">{description}</div>}
       </div>
-      <ChevronRight className="h-5 w-5 text-[#6B7280]" />
+      <ChevronRight className="h-5 w-5 text-[#5A6178]" />
     </button>
   );
 }
 
 function SettingToggle({ title, checked, onChange }: { title: string; checked: boolean; onChange: () => void }) {
   return (
-    <div className="flex items-center gap-4 rounded-[24px] border border-[#E5E7EB] bg-white p-4">
+    <div className="flex items-center gap-4 rounded-[24px] border border-[#E7E5F6] bg-white p-4">
       <div className="flex-1 font-medium text-[#1C1C1E]">{title}</div>
-      <button onClick={onChange} className={`relative h-7 w-12 rounded-full transition-colors ${checked ? 'bg-[#6D5DF6]' : 'bg-[#E5E7EB]'}`}>
+      <button onClick={onChange} className={`relative h-7 w-12 rounded-full transition-colors ${checked ? 'bg-[#6D5DF6]' : 'bg-[#E7E5F6]'}`}>
         <div className={`absolute top-1 h-5 w-5 rounded-full bg-white transition-transform ${checked ? 'left-6' : 'left-1'}`} />
       </button>
     </div>

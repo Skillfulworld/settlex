@@ -22,10 +22,10 @@ export default function ReferralPage() {
   }, [address, router]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F5F6F8]">
+    <div className="flex min-h-screen items-center justify-center bg-[#F6F5FF]">
       <div className="text-center">
         <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-4 border-[#6D5DF6] border-t-transparent" />
-        <p className="text-sm text-[#6B7280]">Joining Settle Exchange…</p>
+        <p className="text-sm text-[#5A6178]">Joining Settle Exchange…</p>
       </div>
     </div>
   );

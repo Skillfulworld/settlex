@@ -7,6 +7,7 @@ import { PennyAvatar } from './PennyAvatar';
 import Link from 'next/link';
 import type { PennyApi } from '@/hooks/usePenny';
 import { SendCard } from './PennyCards';
+import { SwapCard, BridgeCard } from './PennyTradeCards';
 import { buildChips, buildVisitorChips } from '@/lib/penny/greeting';
 
 /** Penny writes plain text; tidy up any markdown the AI might add. */
@@ -71,25 +72,25 @@ export function PennyPanel({ onClose, penny }: { onClose: () => void; penny: Pen
       <motion.section
         role="dialog"
         aria-label="Chat with Penny"
-        className="fixed inset-x-0 bottom-0 z-[60] flex h-[85dvh] flex-col overflow-hidden rounded-t-[28px] border border-[#E5E7EB] bg-white shadow-[0_24px_60px_rgba(22,51,79,0.22)] lg:inset-x-auto lg:bottom-6 lg:right-6 lg:h-[580px] lg:w-[390px] lg:rounded-[28px]"
+        className="fixed inset-x-0 bottom-0 z-[60] flex h-[85dvh] flex-col overflow-hidden rounded-t-[28px] border border-[#E7E5F6] bg-white shadow-[0_24px_60px_rgba(22,51,79,0.22)] lg:inset-x-auto lg:bottom-6 lg:right-6 lg:h-[580px] lg:w-[390px] lg:rounded-[28px]"
         initial={reduce ? { opacity: 0 } : { opacity: 0, y: 32 }}
         animate={{ opacity: 1, y: 0 }}
         exit={reduce ? { opacity: 0 } : { opacity: 0, y: 32 }}
         transition={{ type: 'spring', stiffness: 380, damping: 34 }}
       >
         {/* Header */}
-        <header className="flex items-center gap-3 border-b border-[#E5E7EB] bg-white px-4 py-3">
+        <header className="flex items-center gap-3 border-b border-[#E7E5F6] bg-white px-4 py-3">
           <Avatar size={44} />
           <div className="min-w-0 flex-1">
             <h2 className="text-[17px] font-bold leading-tight tracking-[-0.01em] text-[#111827]" style={display}>Penny</h2>
-            <p className="truncate text-xs text-[#6B7280]">{visitor ? 'Ask me about SettleX' : 'Your SettleX payment helper'}</p>
+            <p className="truncate text-xs text-[#5A6178]">{visitor ? 'Ask me about SettleX' : 'Your SettleX payment helper'}</p>
           </div>
           <button
             type="button"
             onClick={penny.clear}
             aria-label="Start a new chat"
             title="New chat"
-            className="flex h-11 w-11 items-center justify-center rounded-full text-[#6B7280] transition-colors hover:bg-[#F3F4F6] hover:text-[#111827]"
+            className="flex h-11 w-11 items-center justify-center rounded-full text-[#5A6178] transition-colors hover:bg-[#F3F2FF] hover:text-[#111827]"
           >
             <RotateCcw size={18} />
           </button>
@@ -97,16 +98,32 @@ export function PennyPanel({ onClose, penny }: { onClose: () => void; penny: Pen
             type="button"
             onClick={onClose}
             aria-label="Close chat"
-            className="flex h-11 w-11 items-center justify-center rounded-full text-[#6B7280] transition-colors hover:bg-[#F3F4F6] hover:text-[#111827]"
+            className="flex h-11 w-11 items-center justify-center rounded-full text-[#5A6178] transition-colors hover:bg-[#F3F2FF] hover:text-[#111827]"
           >
             <X size={20} />
           </button>
         </header>
 
         {/* Messages */}
-        <div className="flex-1 space-y-3 overflow-y-auto bg-[#F5F6F8] px-4 py-4" aria-live="polite">
+        <div className="flex-1 space-y-3 overflow-y-auto bg-[#F6F5FF] px-4 py-4" aria-live="polite">
           {penny.messages.map((m) =>
-            m.card ? (
+            m.swapCard ? (
+              <SwapCard
+                key={m.id}
+                card={m.swapCard}
+                onConfirm={() => void penny.confirmSwap(m.id)}
+                onCancel={() => penny.cancelSwap(m.id)}
+                onRefresh={() => void penny.refreshSwap(m.id)}
+              />
+            ) : m.bridgeCard ? (
+              <BridgeCard
+                key={m.id}
+                card={m.bridgeCard}
+                onConfirm={() => void penny.confirmBridge(m.id)}
+                onCancel={() => penny.cancelBridge(m.id)}
+                onRetry={() => penny.retryBridge(m.id)}
+              />
+            ) : m.card ? (
               <SendCard
                 key={m.id}
                 card={m.card}
@@ -122,7 +139,7 @@ export function PennyPanel({ onClose, penny }: { onClose: () => void; penny: Pen
                     className={`max-w-[82%] whitespace-pre-wrap rounded-2xl rounded-bl-md border px-3.5 py-2.5 text-[14px] leading-relaxed ${
                       m.tone === 'error'
                         ? 'border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]'
-                        : 'border-[#E5E7EB] bg-white text-[#111827]'
+                        : 'border-[#E7E5F6] bg-white text-[#111827]'
                     }`}
                   >
                     {plain(m.text)}
@@ -170,11 +187,11 @@ export function PennyPanel({ onClose, penny }: { onClose: () => void; penny: Pen
           {penny.loading && (
             <div className="flex items-end gap-2">
               <Avatar size={30} />
-              <div className="flex items-center gap-1 rounded-2xl rounded-bl-md border border-[#E5E7EB] bg-white px-4 py-3" aria-label="Penny is typing">
+              <div className="flex items-center gap-1 rounded-2xl rounded-bl-md border border-[#E7E5F6] bg-white px-4 py-3" aria-label="Penny is typing">
                 {[0, 1, 2].map((i) => (
                   <span
                     key={i}
-                    className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#9CA3AF] motion-reduce:animate-none"
+                    className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#8A90A8] motion-reduce:animate-none"
                     style={{ animationDelay: `${i * 140}ms` }}
                   />
                 ))}
@@ -185,7 +202,7 @@ export function PennyPanel({ onClose, penny }: { onClose: () => void; penny: Pen
         </div>
 
         {/* Input area */}
-        <footer className="border-t border-[#E5E7EB] bg-white px-3 pt-3 pb-[max(12px,env(safe-area-inset-bottom))]">
+        <footer className="border-t border-[#E7E5F6] bg-white px-3 pt-3 pb-[max(12px,env(safe-area-inset-bottom))]">
           {visitor && (
             <Link
               href="/contacts"
@@ -223,7 +240,7 @@ export function PennyPanel({ onClose, penny }: { onClose: () => void; penny: Pen
                 maxLength={500}
                 placeholder={visitor ? "Ask about SettleX" : "Ask Penny anything"}
                 aria-label="Message Penny"
-                className="h-11 min-w-0 flex-1 rounded-full border border-[#E5E7EB] bg-[#F9FAFB] px-4 text-base text-[#111827] outline-none placeholder:text-[#9CA3AF] focus:border-[#6D5DF6] focus:bg-white lg:text-[14px]"
+                className="h-11 min-w-0 flex-1 rounded-full border border-[#E7E5F6] bg-[#F9FAFB] px-4 text-base text-[#111827] outline-none placeholder:text-[#8A90A8] focus:border-[#6D5DF6] focus:bg-white lg:text-[14px]"
               />
               <button
                 type="submit"
@@ -235,7 +252,7 @@ export function PennyPanel({ onClose, penny }: { onClose: () => void; penny: Pen
               </button>
             </form>
           )}
-          <p className="mt-2 px-1 text-center text-[10.5px] leading-snug text-[#9CA3AF]">
+          <p className="mt-2 px-1 text-center text-[10.5px] leading-snug text-[#8A90A8]">
             {visitor
               ? "Penny uses an AI service and can make mistakes. For anything involving your wallet, launch the app."
               : "Penny uses an AI service, so please don't share private info. She can make mistakes, so check details before you confirm anything."}

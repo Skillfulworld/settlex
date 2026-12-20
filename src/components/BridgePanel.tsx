@@ -84,7 +84,7 @@ function ChainDropdown({
 
   return (
     <div className="space-y-1">
-      <span className="text-sm font-medium text-[#6B7280]">{label}</span>
+      <span className="text-sm font-medium text-[#5A6178]">{label}</span>
       <div className="relative" ref={ref}>
         <button
           type="button"
@@ -96,7 +96,7 @@ function ChainDropdown({
             <img src={selected.logo} alt={selected.label} className="h-6 w-6 rounded-full object-cover bg-[#EDEBFF]" />
             {selected.label}
           </span>
-          <ChevronDown className={`h-4 w-4 text-[#6B7280] transition-transform ${open ? 'rotate-180' : ''}`} />
+          <ChevronDown className={`h-4 w-4 text-[#5A6178] transition-transform ${open ? 'rotate-180' : ''}`} />
         </button>
         {open && (
           <div className="absolute left-0 right-0 top-full z-50 mt-1 overflow-hidden rounded-2xl bg-white shadow-lg ring-1 ring-black/5">
@@ -105,7 +105,7 @@ function ChainDropdown({
                 key={c.chain}
                 type="button"
                 onClick={() => { onChange(c.chain as ChainKey); setOpen(false); }}
-                className={`flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm font-semibold transition-colors hover:bg-[#F5F6F8] ${value === c.chain ? 'text-[#6D5DF6]' : 'text-[#1C1C1E]'}`}
+                className={`flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm font-semibold transition-colors hover:bg-[#F6F5FF] ${value === c.chain ? 'text-[#6D5DF6]' : 'text-[#1C1C1E]'}`}
               >
                 <img src={c.logo} alt={c.label} className="h-6 w-6 rounded-full object-cover bg-[#EDEBFF] shrink-0" />
                 {c.label}
@@ -131,14 +131,14 @@ function StepRow({ step, destExplorer, srcExplorer }: { step: StepStatus; destEx
   const explorer = step.name === 'mint' ? destExplorer : srcExplorer;
   return (
     <div className="flex items-center gap-3">
-      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-[#E5E7EB] bg-white">
+      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-[#E7E5F6] bg-white">
         {step.state === 'success' && <CheckCircle2 className="h-4 w-4 text-green-500" />}
         {step.state === 'active'  && <Loader2 className="h-4 w-4 animate-spin text-[#6D5DF6]" />}
         {step.state === 'error'   && <AlertCircle className="h-4 w-4 text-red-500" />}
         {step.state === 'pending' && <div className="h-2 w-2 rounded-full bg-[#D1D5DB]" />}
       </div>
       <div className="flex-1">
-        <p className={`text-sm font-semibold ${step.state === 'pending' ? 'text-[#9CA3AF]' : 'text-[#111827]'}`}>
+        <p className={`text-sm font-semibold ${step.state === 'pending' ? 'text-[#8A90A8]' : 'text-[#111827]'}`}>
           {STEP_LABELS[step.name]}
         </p>
         {step.txHash && (
@@ -152,7 +152,7 @@ function StepRow({ step, destExplorer, srcExplorer }: { step: StepStatus; destEx
           </a>
         )}
         {step.name === 'fetchAttestation' && step.state === 'active' && (
-          <p className="text-xs text-[#9CA3AF]">Circle CCTP ~8-20 seconds</p>
+          <p className="text-xs text-[#8A90A8]">Circle CCTP ~8-20 seconds</p>
         )}
       </div>
     </div>
@@ -378,7 +378,7 @@ export default function BridgePanel() {
             <CheckCircle2 className="h-7 w-7 text-green-500" />
           </div>
           <p className="text-lg font-semibold text-[#111827]">Bridge complete</p>
-          <p className="text-sm text-[#6B7280]">
+          <p className="text-sm text-[#5A6178]">
             {amount} USDC · {srcConfig.label} → {dstConfig.label}
           </p>
 
@@ -412,7 +412,7 @@ export default function BridgePanel() {
             {srcTxHash && (
               <button
                 onClick={async () => { await navigator.clipboard.writeText(srcTxHash); setCopied(true); setTimeout(() => setCopied(false), 1500); }}
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl border border-[#E5E7EB] px-3 py-3 text-xs font-semibold text-[#1C1C1E]"
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl border border-[#E7E5F6] px-3 py-3 text-xs font-semibold text-[#1C1C1E]"
               >
                 <Copy className="h-3.5 w-3.5" /> {copied ? 'Copied' : 'Copy hash'}
               </button>
@@ -451,7 +451,7 @@ export default function BridgePanel() {
         {/* Amount input */}
         <div className="space-y-1">
           <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-[#6B7280]">You Send</span>
+            <span className="text-sm font-medium text-[#5A6178]">You Send</span>
             {isConnected && usdcBalance !== null && (
               <button
                 className="text-xs font-semibold text-[#6D5DF6]"
@@ -481,7 +481,7 @@ export default function BridgePanel() {
           <button
             onClick={handleFlip}
             disabled={busy}
-            className="flex h-7 w-7 items-center justify-center rounded-full bg-[#F0F1F5] text-[#6D5DF6] ring-4 ring-white transition-colors hover:bg-[#EDEBFF] disabled:opacity-40"
+            className="flex h-7 w-7 items-center justify-center rounded-full bg-[#F1F0FF] text-[#6D5DF6] ring-4 ring-white transition-colors hover:bg-[#EDEBFF] disabled:opacity-40"
           >
             <ArrowDown className="h-4 w-4" />
           </button>
@@ -492,14 +492,14 @@ export default function BridgePanel() {
         {/* Amount received estimate */}
         <div className="space-y-0.5">
           <div className="flex items-baseline justify-between gap-2">
-            <span className="text-sm font-medium text-[#6B7280]">You Receive (est.)</span>
-            <span className="text-[11px] text-[#9CA3AF]">USDC · 1:1 minus CCTP fees · ~8-20s</span>
+            <span className="text-sm font-medium text-[#5A6178]">You Receive (est.)</span>
+            <span className="text-[11px] text-[#8A90A8]">USDC · 1:1 minus CCTP fees · ~8-20s</span>
           </div>
           <div className="text-2xl font-bold tabular-nums text-[#111827]" style={{ letterSpacing: '-0.02em' }}>
             {amount && parseFloat(amount) > 0 ? parseFloat(amount).toFixed(2) : '0.00'}
           </div>
           {hasFee && feeCfg && (
-            <div className="mt-1 space-y-0.5 rounded-xl bg-[#F9FAFB] px-3 py-1.5 text-[11px] leading-tight text-[#6B7280]">
+            <div className="mt-1 space-y-0.5 rounded-xl bg-[#F9FAFB] px-3 py-1.5 text-[11px] leading-tight text-[#5A6178]">
               <div className="flex justify-between gap-3">
                 <span>Platform fee ({(feeCfg.bips / 100).toFixed(2)}%, on top)</span>
                 <span className="font-semibold text-[#111827]">{feeStr} USDC</span>
@@ -571,7 +571,7 @@ export default function BridgePanel() {
         </div>
 
       {/* Footer */}
-      <p className="text-center text-[11px] text-[#9CA3AF]">
+      <p className="text-center text-[11px] text-[#8A90A8]">
         Powered by Circle CCTP V2. Real funds — transactions are irreversible.
       </p>
     </div>

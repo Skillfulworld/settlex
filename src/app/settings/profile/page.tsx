@@ -97,14 +97,14 @@ export default function ProfilePage() {
         <div className="flex justify-between items-center mb-6">
           <Link
             href="/settings"
-            className="inline-flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-3 py-2 text-sm font-medium text-[#1C1C1E] shadow-sm"
+            className="inline-flex items-center gap-2 rounded-full border border-[#E7E5F6] bg-white px-3 py-2 text-sm font-medium text-[#1C1C1E] shadow-sm"
           >
             <ArrowLeft className="h-4 w-4" />
             Back
           </Link>
           <button
             onClick={() => isEditing ? handleSave() : setIsEditing(true)}
-            className="inline-flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-3 py-2 text-sm font-medium text-[#1C1C1E] shadow-sm"
+            className="inline-flex items-center gap-2 rounded-full border border-[#E7E5F6] bg-white px-3 py-2 text-sm font-medium text-[#1C1C1E] shadow-sm"
           >
             {isEditing
               ? <><Save className="h-4 w-4" /> Save</>
@@ -113,7 +113,7 @@ export default function ProfilePage() {
           </button>
         </div>
 
-        <div className="rounded-[32px] border border-[#E5E7EB] bg-white p-6 shadow-[0_8px_24px_rgba(17,24,39,0.06)] space-y-6">
+        <div className="rounded-[32px] border border-[#E7E5F6] bg-white p-6 shadow-[0_8px_24px_rgba(79,70,229,0.06)] space-y-6">
           {/* Avatar */}
           <div className="flex flex-col items-center gap-4">
             <div
@@ -134,13 +134,13 @@ export default function ProfilePage() {
 
             {isEditing ? (
               <div className="w-full">
-                <label className="block text-xs font-semibold text-[#6B7280] mb-1">Username</label>
+                <label className="block text-xs font-semibold text-[#5A6178] mb-1">Username</label>
                 <input
                   type="text"
                   value={username}
                   onChange={e => setUsername(e.target.value)}
                   placeholder="e.g. alice"
-                  className="w-full rounded-xl border border-[#E5E7EB] px-4 py-3 text-base font-semibold text-[#1C1C1E] outline-none focus:border-[#3B82F6] focus:ring-2 focus:ring-[#3B82F6]/20"
+                  className="w-full rounded-xl border border-[#E7E5F6] px-4 py-3 text-base font-semibold text-[#1C1C1E] outline-none focus:border-[#3B82F6] focus:ring-2 focus:ring-[#3B82F6]/20"
                 />
                 {saveError && <p className="mt-1.5 text-xs text-red-600">{saveError}</p>}
               </div>
@@ -154,20 +154,20 @@ export default function ProfilePage() {
           </div>
 
           {/* Wallet info */}
-          <div className="rounded-[20px] border border-[#E5E7EB] bg-[#F5F6F8] p-4 space-y-3">
-            <div className="flex items-center gap-2 text-sm font-semibold text-[#6B7280]">
+          <div className="rounded-[20px] border border-[#E7E5F6] bg-[#F6F5FF] p-4 space-y-3">
+            <div className="flex items-center gap-2 text-sm font-semibold text-[#5A6178]">
               <Wallet className="h-4 w-4" />
               Connected Wallet
             </div>
             <p className="font-semibold text-[#1C1C1E]">{walletName || 'MetaMask'}</p>
             <div className="flex items-center gap-2">
-              <span className="break-all text-sm text-[#6B7280] flex-1">
+              <span className="break-all text-sm text-[#5A6178] flex-1">
                 {walletAddress || 'Not connected'}
               </span>
               {walletAddress && (
                 <button
                   onClick={handleCopy}
-                  className="shrink-0 rounded-full border border-[#E5E7EB] bg-white p-1.5 text-[#3B82F6]"
+                  className="shrink-0 rounded-full border border-[#E7E5F6] bg-white p-1.5 text-[#3B82F6]"
                 >
                   {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                 </button>

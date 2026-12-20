@@ -128,10 +128,10 @@ export const SendFlow = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="flex max-h-[80vh] w-full max-w-md flex-col rounded-[32px] border border-[#E5E7EB] bg-white p-6 shadow-[0_16px_40px_rgba(17,24,39,0.16)]">
+      <div className="flex max-h-[80vh] w-full max-w-md flex-col rounded-[32px] border border-[#E7E5F6] bg-white p-6 shadow-[0_16px_40px_rgba(79,70,229,0.16)]">
         <div className="mb-4 flex items-center justify-between flex-shrink-0">
           <div>
-            <div className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#6B7280]">Send USDC</div>
+            <div className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#5A6178]">Send USDC</div>
             <h2 className="text-xl font-semibold text-[#1C1C1E]">
               {sendStep === 'success'
                 ? 'Transaction Sent'
@@ -146,7 +146,7 @@ export const SendFlow = ({
                 : 'Switch to Arc Mainnet'}
             </h2>
           </div>
-          <button onClick={onClose} className="rounded-full border border-[#E5E7EB] bg-[#F5F6F8] px-3 py-2 text-sm font-medium text-[#1C1C1E]">
+          <button onClick={onClose} className="rounded-full border border-[#E7E5F6] bg-[#F6F5FF] px-3 py-2 text-sm font-medium text-[#1C1C1E]">
             Close
           </button>
         </div>
@@ -154,7 +154,7 @@ export const SendFlow = ({
         <div className="flex-grow overflow-y-auto pr-2">
           {sendStep === 'disconnected' && (
             <div className="space-y-4">
-              <div className="flex items-start gap-3 rounded-[24px] border border-[#E5E7EB] bg-[#F5F6F8] p-4 text-sm leading-6 text-[#1C1C1E]">
+              <div className="flex items-start gap-3 rounded-[24px] border border-[#E7E5F6] bg-[#F6F5FF] p-4 text-sm leading-6 text-[#1C1C1E]">
                 <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#6D5DF6]" />
                 <span>Connect your wallet before sending funds.</span>
               </div>
@@ -177,7 +177,7 @@ export const SendFlow = ({
 
           {sendStep === 'network' && (
             <div className="space-y-4">
-              <div className="rounded-[24px] border border-[#E5E7EB] bg-[#F5F6F8] p-4 text-sm leading-6 text-[#1C1C1E]">
+              <div className="rounded-[24px] border border-[#E7E5F6] bg-[#F6F5FF] p-4 text-sm leading-6 text-[#1C1C1E]">
                 Arc Mainnet is required to send USDC. This will move real funds.
               </div>
               <Button className="w-full" onClick={handleSwitchNetwork} disabled={isWorking}>
@@ -188,19 +188,19 @@ export const SendFlow = ({
 
           {sendStep === 'review' && (
             <div className="space-y-4">
-              <div className="rounded-[24px] border border-[#E5E7EB] bg-[#F5F6F8] p-4">
-                <div className="text-sm font-semibold text-[#6B7280]">Recipient</div>
+              <div className="rounded-[24px] border border-[#E7E5F6] bg-[#F6F5FF] p-4">
+                <div className="text-sm font-semibold text-[#5A6178]">Recipient</div>
                 <div className="mt-1 font-semibold text-[#1C1C1E]">{recipient.name}</div>
-                <div className="text-sm text-[#6B7280]">{selectedWallet?.address || manualAddress || 'No wallet address available'}</div>
+                <div className="text-sm text-[#5A6178]">{selectedWallet?.address || manualAddress || 'No wallet address available'}</div>
               </div>
 
               {recipient.wallets && (
-                <div className="rounded-[24px] border border-[#E5E7EB] bg-[#F5F6F8] p-4">
-                  <div className="mb-2 text-sm font-semibold text-[#6B7280]">Selected wallet</div>
+                <div className="rounded-[24px] border border-[#E7E5F6] bg-[#F6F5FF] p-4">
+                  <div className="mb-2 text-sm font-semibold text-[#5A6178]">Selected wallet</div>
                   <select
                     value={selectedWalletId}
                     onChange={(e) => setSelectedWalletId(e.target.value)}
-                    className="w-full rounded-2xl border border-[#E5E7EB] bg-white px-3 py-2 text-sm text-[#1C1C1E] outline-none"
+                    className="w-full rounded-2xl border border-[#E7E5F6] bg-white px-3 py-2 text-sm text-[#1C1C1E] outline-none"
                   >
                     {recipient.wallets.map((wallet) => (
                       <option key={wallet.id} value={wallet.id}>{wallet.name || wallet.provider}</option>
@@ -209,8 +209,8 @@ export const SendFlow = ({
                 </div>
               )}
 
-              <div className="rounded-[24px] border border-[#E5E7EB] bg-[#F5F6F8] p-4">
-                <div className="mb-2 flex items-center justify-between text-sm font-semibold text-[#6B7280]">
+              <div className="rounded-[24px] border border-[#E7E5F6] bg-[#F6F5FF] p-4">
+                <div className="mb-2 flex items-center justify-between text-sm font-semibold text-[#5A6178]">
                   <span>Amount</span>
                   <span>Token</span>
                 </div>
@@ -221,19 +221,19 @@ export const SendFlow = ({
                     step="0.01"
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
-                    className="w-full rounded-2xl border border-[#E5E7EB] bg-white px-3 py-2 text-lg font-semibold text-[#1C1C1E] outline-none"
+                    className="w-full rounded-2xl border border-[#E7E5F6] bg-white px-3 py-2 text-lg font-semibold text-[#1C1C1E] outline-none"
                   />
                   <div className="rounded-2xl bg-[#EDEBFF] px-3 py-2 text-sm font-semibold text-[#6D5DF6]">USDC</div>
                 </div>
               </div>
 
-              <div className="rounded-[24px] border border-[#E5E7EB] bg-[#F5F6F8] p-4 text-sm text-[#1C1C1E]">
+              <div className="rounded-[24px] border border-[#E7E5F6] bg-[#F6F5FF] p-4 text-sm text-[#1C1C1E]">
                 <div className="mb-2 flex items-center justify-between">
-                  <span className="text-[#6B7280]">Estimated gas</span>
+                  <span className="text-[#5A6178]">Estimated gas</span>
                   <span className="font-semibold">{estimatedGas || 'Computed on send'}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-[#6B7280]">Source wallet</span>
+                  <span className="text-[#5A6178]">Source wallet</span>
                   <span className="font-semibold">{walletName || 'Connected Wallet'}</span>
                 </div>
               </div>
@@ -246,7 +246,7 @@ export const SendFlow = ({
                 <Send className="h-6 w-6" />
               </div>
               <div className="text-lg font-semibold text-[#1C1C1E]">Broadcasting your transaction</div>
-              <div className="text-sm leading-6 text-[#6B7280]">Please keep this window open while Circle AppKit completes the transfer.</div>
+              <div className="text-sm leading-6 text-[#5A6178]">Please keep this window open while Circle AppKit completes the transfer.</div>
             </div>
           )}
 
@@ -256,7 +256,7 @@ export const SendFlow = ({
                 <CheckCircle2 className="h-8 w-8" />
               </div>
               <div className="text-lg font-semibold text-[#1C1C1E]">Transaction sent successfully</div>
-              <div className="rounded-[24px] border border-[#E5E7EB] bg-[#F5F6F8] p-4 text-sm text-[#6B7280] break-all">
+              <div className="rounded-[24px] border border-[#E7E5F6] bg-[#F6F5FF] p-4 text-sm text-[#5A6178] break-all">
                 {txHash || 'No transaction hash returned.'}
               </div>
               <div className="flex flex-col gap-3 sm:flex-row">
@@ -266,7 +266,7 @@ export const SendFlow = ({
                     View on Arc Explorer
                   </a>
                 ) : null}
-                <button onClick={handleCopyHash} className="flex flex-1 items-center justify-center gap-2 rounded-2xl border border-[#E5E7EB] bg-white px-4 py-3 text-sm font-semibold text-[#1C1C1E]">
+                <button onClick={handleCopyHash} className="flex flex-1 items-center justify-center gap-2 rounded-2xl border border-[#E7E5F6] bg-white px-4 py-3 text-sm font-semibold text-[#1C1C1E]">
                   <Copy className="h-4 w-4" />
                   {copiedHash ? 'Copied' : 'Copy Transaction Hash'}
                 </button>

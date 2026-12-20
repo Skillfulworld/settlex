@@ -101,7 +101,7 @@ function TokenDropdown({
         className="flex w-full items-center justify-between rounded-2xl bg-[#F2F3F5] px-3.5 py-2 text-[15px] font-semibold text-[#1C1C1E] transition-colors hover:bg-[#E8E9EC] disabled:opacity-50"
       >
         <span>{value}</span>
-        <ChevronDown className={`h-4 w-4 text-[#6B7280] transition-transform ${open ? 'rotate-180' : ''}`} />
+        <ChevronDown className={`h-4 w-4 text-[#5A6178] transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
         <div className="absolute left-0 right-0 top-full z-50 mt-1 overflow-hidden rounded-2xl bg-white shadow-lg ring-1 ring-black/5">
@@ -110,7 +110,7 @@ function TokenDropdown({
               key={t.symbol}
               type="button"
               onClick={() => { onChange(t.symbol as TokenSymbol); setOpen(false); }}
-              className={`flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm font-semibold transition-colors hover:bg-[#F5F6F8] ${value === t.symbol ? 'text-[#6D5DF6]' : 'text-[#1C1C1E]'}`}
+              className={`flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm font-semibold transition-colors hover:bg-[#F6F5FF] ${value === t.symbol ? 'text-[#6D5DF6]' : 'text-[#1C1C1E]'}`}
             >
               <span className="h-5 w-5 rounded-full bg-[#EDEBFF] text-[10px] font-bold text-[#6D5DF6] flex items-center justify-center leading-none">
                 {t.symbol.slice(0, 1)}
@@ -428,7 +428,7 @@ export default function SwapPage() {
   // ── Render ──────────────────────────────────────────────────────────────────
   return (
     <PageLayout brandSide="left" swapMode={mode}>
-    <div className="bg-[#F0F1F5] px-4 py-2.5 lg:py-3 pb-28 lg:pb-3 relative overflow-hidden" suppressHydrationWarning>
+    <div className="bg-[#F1F0FF] px-4 py-2.5 lg:py-3 pb-28 lg:pb-3 relative overflow-hidden" suppressHydrationWarning>
       <div className="mx-auto flex max-w-md flex-col gap-2.5">
 
         {/* Swap / Bridge toggle with decorative shapes alongside the labels */}
@@ -442,7 +442,7 @@ export default function SwapPage() {
             className={`flex-1 rounded-xl py-2.5 text-sm font-semibold transition-colors ${
               mode === 'swap'
                 ? 'bg-[#6D5DF6] text-white shadow-sm'
-                : 'text-[#6B7280] hover:text-[#111827]'
+                : 'text-[#5A6178] hover:text-[#111827]'
             }`}
           >
             Swap
@@ -452,7 +452,7 @@ export default function SwapPage() {
             className={`flex-1 rounded-xl py-2.5 text-sm font-semibold transition-colors ${
               mode === 'bridge'
                 ? 'bg-[#6D5DF6] text-white shadow-sm'
-                : 'text-[#6B7280] hover:text-[#111827]'
+                : 'text-[#5A6178] hover:text-[#111827]'
             }`}
           >
             Bridge
@@ -473,7 +473,7 @@ export default function SwapPage() {
             </div>
             <p className="text-lg font-semibold text-[#111827]">Swap complete</p>
             {txHash && (
-              <div className="rounded-2xl bg-[#F5F6F8] px-4 py-3 text-xs font-mono text-[#6B7280] break-all">
+              <div className="rounded-2xl bg-[#F6F5FF] px-4 py-3 text-xs font-mono text-[#5A6178] break-all">
                 {txHash}
               </div>
             )}
@@ -489,7 +489,7 @@ export default function SwapPage() {
                   </a>
                   <button
                     onClick={async () => { await navigator.clipboard.writeText(txHash); setCopied(true); setTimeout(() => setCopied(false), 1500); }}
-                    className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl border border-[#E5E7EB] px-4 py-3 text-sm font-semibold text-[#1C1C1E]"
+                    className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl border border-[#E7E5F6] px-4 py-3 text-sm font-semibold text-[#1C1C1E]"
                   >
                     <Copy className="h-4 w-4" /> {copied ? 'Copied' : 'Copy hash'}
                   </button>
@@ -526,7 +526,7 @@ export default function SwapPage() {
             {/* You Pay */}
             <div className="space-y-1">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-[#6B7280]">You Pay</span>
+                <span className="text-sm font-medium text-[#5A6178]">You Pay</span>
                 {isConnected && balanceIn !== null && (
                   <button
                     className="text-xs text-[#6D5DF6] font-semibold"
@@ -560,7 +560,7 @@ export default function SwapPage() {
               <button
                 onClick={handleFlip}
                 disabled={busy}
-                className="flex h-7 w-7 items-center justify-center rounded-full bg-[#F0F1F5] text-[#6D5DF6] ring-4 ring-white transition-colors hover:bg-[#EDEBFF] disabled:opacity-40"
+                className="flex h-7 w-7 items-center justify-center rounded-full bg-[#F1F0FF] text-[#6D5DF6] ring-4 ring-white transition-colors hover:bg-[#EDEBFF] disabled:opacity-40"
               >
                 <ArrowDown className="h-4 w-4" />
               </button>
@@ -568,7 +568,7 @@ export default function SwapPage() {
 
             {/* You Receive */}
             <div className="space-y-1">
-              <span className="text-sm font-medium text-[#6B7280]">You Receive</span>
+              <span className="text-sm font-medium text-[#5A6178]">You Receive</span>
               <div className="text-2xl font-bold tabular-nums text-[#111827]" style={{ letterSpacing: '-0.02em' }}>
                 {sel ? fmt(sel.net, sel.decimals) : '0.00'}
               </div>
@@ -577,7 +577,7 @@ export default function SwapPage() {
 
             {/* Quote details */}
             {sel && (
-              <div className="mt-1.5 rounded-xl bg-[#F9FAFB] px-2.5 py-1.5 space-y-0.5 text-[11px] leading-tight text-[#6B7280]">
+              <div className="mt-1.5 rounded-xl bg-[#F9FAFB] px-2.5 py-1.5 space-y-0.5 text-[11px] leading-tight text-[#5A6178]">
                 {quote && peach && (
                   <div className="grid grid-cols-2 gap-1.5 pb-0.5">
                     {([
@@ -594,7 +594,7 @@ export default function SwapPage() {
                             ? r.key === 'peach'
                               ? 'border-[#F7B28A] bg-gradient-to-br from-[#FFF4EC] via-[#FFE6D6] to-[#FFD3B8]'
                               : 'border-[#6D5DF6] bg-[#EDEBFF]'
-                            : 'border-[#E5E7EB] bg-white'
+                            : 'border-[#E7E5F6] bg-white'
                         }`}
                       >
                         <span className="flex items-center justify-between gap-1">
@@ -681,7 +681,7 @@ export default function SwapPage() {
                    : `Swap ${amountIn} ${tokenIn} → ${tokenOut}${route === 'peach' && peach ? ' · Peach' : ''}`}
                 </button>
                 {!busy && (
-                  <button onClick={() => { clearQuotes(); setStep('idle'); }} className="w-full text-center text-sm text-[#6B7280] underline">
+                  <button onClick={() => { clearQuotes(); setStep('idle'); }} className="w-full text-center text-sm text-[#5A6178] underline">
                     Edit / get new quote
                   </button>
                 )}
@@ -692,7 +692,7 @@ export default function SwapPage() {
 
         {/* Info */}
         {step !== 'success' && (
-          <p className="text-center text-xs text-[#9CA3AF]">
+          <p className="text-center text-xs text-[#8A90A8]">
             Swaps execute on Arc Mainnet via Uniswap V3 or Peach. Real funds — transactions are irreversible.
           </p>
         )}

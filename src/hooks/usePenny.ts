@@ -12,6 +12,11 @@ import {
 } from '@/lib/penny/sendResolve';
 import type { SendAction } from '@/lib/penny/sendAction';
 import { executeSend, isUserRejection } from '@/lib/penny/exec/send';
+import { executeSwap } from '@/lib/penny/exec/swap';
+import { executeBridge } from '@/lib/penny/exec/bridge';
+import { fetchSwapCard, amountFromPercent, SWAP_CARD_TTL_MS, type SwapCardData } from '@/lib/penny/swapQuote';
+import { buildBridgeCard, friendlyBridgeError, BRIDGE_CHAIN_INFO, type BridgeCardData } from '@/lib/penny/bridgeCard';
+import { SWAP_TOKENS, type SwapAction, type BridgeAction } from '@/lib/penny/tradeActions';
 
 export interface PennyMessage {
   id: string;
@@ -22,6 +27,10 @@ export interface PennyMessage {
   card?: SendCardData;
   /** Buttons that let the user answer a question ("Which Alice?") */
   choices?: PennyChoice[];
+  /** A swap quote for the user to review and confirm */
+  swapCard?: SwapCardData;
+  /** A bridge for the user to review and confirm */
+  bridgeCard?: BridgeCardData;
 }
 
 /** 'app' = signed-in wallet inside the app. 'visitor' = landing page, information only. */
@@ -44,15 +53,17 @@ const ERRORS: Record<string, string> = {
 };
 
 /** A card that was mid-payment when the page closed cannot be trusted: ask the user to check. */
+const INTERRUPTED = 'The page was closed while this was waiting. Check your wallet and the Activity page before trying again.';
 const settleRestored = (list: PennyMessage[]): PennyMessage[] =>
-  list.map((m) =>
-    m.card?.status === 'sending'
-      ? { ...m, card: { ...m.card, status: 'error', error: 'The page was closed while this was waiting. Check your wallet and the Activity page before trying again.' } }
-      : m,
-  );
+  list.map((m) => {
+    if (m.card?.status === 'sending') return { ...m, card: { ...m.card, status: 'error', error: INTERRUPTED } };
+    if (m.swapCard && ['approving', 'swapping', 'refreshing'].includes(m.swapCard.status)) return { ...m, swapCard: { ...m.swapCard, status: 'error', error: INTERRUPTED } };
+    if (m.bridgeCard?.status === 'bridging') return { ...m, bridgeCard: { ...m.bridgeCard, status: 'error', error: INTERRUPTED } };
+    return m;
+  });
 
 export function usePenny(mode: PennyMode = 'app') {
-  const { walletAddress, connectWallet, adapter, chainId, refreshChain, switchToArcMainnet } = useWallet();
+  const { walletAddress, connectWallet, adapter, chainId, refreshChain, switchToArcMainnet, walletProvider } = useWallet();
   const { sessionToken, signIn, isSigningIn } = useAuth();
   const { contacts, addTransaction } = useContacts();
 
@@ -110,6 +121,45 @@ export function usePenny(mode: PennyMode = 'app') {
     else push({ id: newId(), role: 'penny', text: '', card: res.card });
   }, [push, say]);
 
+  const updateSwap = useCallback((id: string, patch: Partial<SwapCardData>) => updateMessage(id, (m) => (m.swapCard ? { ...m, swapCard: { ...m.swapCard, ...patch } } : m)), [updateMessage]);
+  const updateBridge = useCallback((id: string, patch: Partial<BridgeCardData>) => updateMessage(id, (m) => (m.bridgeCard ? { ...m, bridgeCard: { ...m.bridgeCard, ...patch } } : m)), [updateMessage]);
+
+  /** Swaps and bridges run on a specific network: make sure the wallet is on Arc before a swap. */
+  const ensureArc = useCallback(async () => {
+    const current = chainId || (await refreshChain());
+    if (!isArcMainnetChainId(current)) {
+      const sw = await switchToArcMainnet();
+      if (!sw.ok) throw Object.assign(new Error('Please switch your wallet to Arc Mainnet, then try again.'), { friendly: true });
+    }
+  }, [chainId, refreshChain, switchToArcMainnet]);
+
+  /** The AI asked for a swap: check the amount against the balance, then fetch a live quote for the card. */
+  const startSwap = useCallback(async (action: SwapAction, reply: string) => {
+    if (!walletAddress) return;
+    const balances = await getBalances();
+    const have = balances.find((b) => b.symbol === action.fromToken)?.amount ?? '0';
+    const amount = action.amount ?? amountFromPercent(have, action.percent as number, SWAP_TOKENS[action.fromToken]);
+    if (!amount || Number(have) <= 0) { say(`You don't have any ${action.fromToken} on Arc to swap.`); return; }
+    // USDC also pays the network fee on Arc, so a swap of the whole balance would not be able to go through
+    const tooMuch = action.fromToken === 'USDC' ? Number(amount) >= Number(have) : Number(amount) > Number(have);
+    if (tooMuch) {
+      say(`You have ${have} ${action.fromToken} on Arc, which isn't enough to swap ${amount} ${action.fromToken}${action.fromToken === 'USDC' ? ' and cover the small network fee' : ''}. Try a smaller amount.`);
+      return;
+    }
+    push({ id: newId(), role: 'penny', text: reply });
+    const res = await fetchSwapCard({ fromToken: action.fromToken, toToken: action.toToken, amount, userAddress: walletAddress });
+    if (!res.ok) { say(res.error); return; }
+    push({ id: newId(), role: 'penny', text: '', swapCard: res.card });
+  }, [walletAddress, getBalances, say, push]);
+
+  /** The AI asked for a bridge: build the card (fee on top, balance check). No network call needed. */
+  const startBridge = useCallback(async (action: BridgeAction, reply: string) => {
+    const balances = await getBalances();
+    const res = buildBridgeCard(action, { usdcOnArc: balances.find((b) => b.symbol === 'USDC')?.amount ?? null });
+    if (res.type === 'text') { say(res.text); return; }
+    push({ id: newId(), role: 'penny', text: reply }, { id: newId(), role: 'penny', text: '', bridgeCard: res.card });
+  }, [getBalances, say, push]);
+
   const send = useCallback(async (raw: string) => {
     const text = raw.trim().slice(0, MAX_INPUT);
     if (!text || loading) return;
@@ -142,11 +192,19 @@ export function usePenny(mode: PennyMode = 'app') {
           });
       const json = await res.json().catch(() => ({}));
       if (res.ok && typeof json.reply === 'string') {
-        setMessages((m) => [...m, { id: newId(), role: 'penny', text: json.reply }]);
-        const action = json.action as SendAction | undefined;
+        const action = json.action as SendAction | SwapAction | BridgeAction | undefined;
         if (mode === 'app' && action?.type === 'prepare_send') {
           const ctx: ResolveContext = { contacts: contactsLite(), addressMap: red.map, ownAddress: walletAddress, balances: await getBalances() };
-          showResolution(resolveSend(action, ctx));
+          const resolution = resolveSend(action, ctx);
+          // "Here is the payment" is only true when there really is a card; otherwise just give the reason
+          if (resolution.type === 'card') setMessages((m) => [...m, { id: newId(), role: 'penny', text: json.reply }]);
+          showResolution(resolution);
+        } else if (mode === 'app' && action?.type === 'prepare_swap') {
+          await startSwap(action, json.reply);
+        } else if (mode === 'app' && action?.type === 'prepare_bridge') {
+          await startBridge(action, json.reply);
+        } else {
+          setMessages((m) => [...m, { id: newId(), role: 'penny', text: json.reply }]);
         }
       } else {
         say(ERRORS[json?.error as string] ?? ERRORS.failed, 'error');
@@ -156,7 +214,7 @@ export function usePenny(mode: PennyMode = 'app') {
     } finally {
       setLoading(false);
     }
-  }, [loading, walletAddress, sessionToken, contactsLite, getBalances, mode, say, showResolution]);
+  }, [loading, walletAddress, sessionToken, contactsLite, getBalances, mode, say, showResolution, startSwap, startBridge]);
 
   /** The user tapped one of the answer buttons ("Which Alice?"). */
   const choose = useCallback(async (messageId: string, choice: PennyChoice) => {
@@ -226,6 +284,99 @@ export function usePenny(mode: PennyMode = 'app') {
     }
   }, [adapter, walletAddress, chainId, refreshChain, switchToArcMainnet, updateCard, addTransaction, say]);
 
+  // ── Swap card ──
+  const getSwap = (id: string) => messagesRef.current.find((m) => m.id === id)?.swapCard;
+
+  const refreshSwap = useCallback(async (id: string, notice?: string) => {
+    const card = getSwap(id);
+    if (!card || !walletAddress) return;
+    updateSwap(id, { status: 'refreshing', error: undefined, notice: undefined });
+    const res = await fetchSwapCard({ fromToken: card.fromToken, toToken: card.toToken, amount: card.amountIn, userAddress: walletAddress });
+    if (!res.ok) { updateSwap(id, { status: 'error', error: res.error }); return; }
+    updateSwap(id, { ...res.card, ...(notice ? { notice } : {}) });
+  }, [walletAddress, updateSwap]);
+
+  const cancelSwap = useCallback((id: string) => {
+    const card = getSwap(id);
+    if (!card || card.status !== 'review') return;
+    updateSwap(id, { status: 'cancelled' });
+    say('No problem, I cancelled that swap. Nothing was swapped.');
+  }, [updateSwap, say]);
+
+  const confirmSwap = useCallback(async (id: string) => {
+    const card = getSwap(id);
+    if (!card || card.status !== 'review' || sendingRef.current) return;
+    if (Date.now() > card.expiresAt) { await refreshSwap(id, 'That quote was a little old, so I refreshed it. Check the new numbers and confirm again.'); return; }
+    if (!walletProvider || !walletAddress) { updateSwap(id, { status: 'error', error: 'Connect your wallet first, then try again.' }); return; }
+    sendingRef.current = true;
+    updateSwap(id, { status: 'swapping', error: undefined, notice: undefined });
+    try {
+      await ensureArc();
+      const out = await executeSwap({
+        card, provider: walletProvider, account: walletAddress,
+        onProgress: (p) => updateSwap(id, { status: p }),
+      });
+      if (out.status === 'requote') {
+        await refreshSwap(id, 'The price moved while you were approving. Check the new amounts and confirm again.');
+        return;
+      }
+      updateSwap(id, { status: 'success', txHash: out.txHash, explorerUrl: `https://explorer.arc.io/tx/${out.txHash}` });
+      say(`Done! I swapped ${card.amountIn} ${card.fromToken} for about ${card.netOut} ${card.toToken}.`);
+    } catch (err) {
+      if (isUserRejection(err)) {
+        updateSwap(id, { status: 'cancelled' });
+        say('No problem. You cancelled it in your wallet, so nothing was swapped.');
+      } else {
+        const friendly = (err as { friendly?: boolean }).friendly;
+        const detail = (err as Error)?.message ?? '';
+        updateSwap(id, { status: 'error', error: friendly ? detail : `The swap didn't go through. ${detail.slice(0, 140)}`.trim() });
+      }
+    } finally {
+      sendingRef.current = false;
+    }
+  }, [walletProvider, walletAddress, ensureArc, refreshSwap, updateSwap, say]);
+
+  const retrySwap = useCallback((id: string) => { void refreshSwap(id); }, [refreshSwap]);
+
+  // ── Bridge card ──
+  const getBridge = (id: string) => messagesRef.current.find((m) => m.id === id)?.bridgeCard;
+
+  const cancelBridge = useCallback((id: string) => {
+    const card = getBridge(id);
+    if (!card || card.status !== 'review') return;
+    updateBridge(id, { status: 'cancelled' });
+    say('No problem, I cancelled that bridge. Nothing was moved.');
+  }, [updateBridge, say]);
+
+  const retryBridge = useCallback((id: string) => {
+    const card = getBridge(id);
+    if (!card || card.status !== 'error') return;
+    updateBridge(id, { status: 'review', error: undefined, steps: undefined, createdAt: Date.now() });
+  }, [updateBridge]);
+
+  const confirmBridge = useCallback(async (id: string) => {
+    const card = getBridge(id);
+    if (!card || card.status !== 'review' || sendingRef.current) return;
+    if (Date.now() - card.createdAt > 10 * 60_000) { updateBridge(id, { status: 'error', error: 'This bridge request expired. Ask me again and I will set it up fresh.' }); return; }
+    if (!walletProvider || !walletAddress) { updateBridge(id, { status: 'error', error: 'Connect your wallet first, then try again.' }); return; }
+    sendingRef.current = true;
+    updateBridge(id, { status: 'bridging', error: undefined });
+    try {
+      const out = await executeBridge({ card, provider: walletProvider, onSteps: (steps) => updateBridge(id, { steps }) });
+      updateBridge(id, { status: 'success', ...out });
+      say(`Done! I bridged ${card.amount} USDC from ${BRIDGE_CHAIN_INFO[card.fromChain].label} to ${BRIDGE_CHAIN_INFO[card.toChain].label}.`);
+    } catch (err) {
+      if (isUserRejection(err)) {
+        updateBridge(id, { status: 'cancelled' });
+        say('No problem. You cancelled it in your wallet. Check your wallet and Activity in case a first step already went through.');
+      } else {
+        updateBridge(id, { status: 'error', error: friendlyBridgeError(err, card) });
+      }
+    } finally {
+      sendingRef.current = false;
+    }
+  }, [walletProvider, walletAddress, updateBridge, say]);
+
   const clear = useCallback(() => setMessages([greeting(mode)]), [mode]);
 
   return {
@@ -236,6 +387,13 @@ export function usePenny(mode: PennyMode = 'app') {
     confirmCard,
     cancelCard,
     retryCard,
+    confirmSwap,
+    cancelSwap,
+    retrySwap,
+    refreshSwap,
+    confirmBridge,
+    cancelBridge,
+    retryBridge,
     clear,
     mode,
     connected: mode === 'visitor' ? true : Boolean(walletAddress),

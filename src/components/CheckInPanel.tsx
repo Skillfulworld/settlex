@@ -66,7 +66,7 @@ export default function CheckInPanel({ onClose }: CheckInPanelProps) {
       {/* Panel */}
       <div
         ref={panelRef}
-        className="fixed right-4 top-[72px] z-[101] w-[360px] max-w-[calc(100vw-2rem)] rounded-3xl border border-[#E5E7EB] bg-white shadow-[0_24px_64px_rgba(17,24,39,0.14)] overflow-hidden"
+        className="fixed right-4 top-[72px] z-[101] w-[360px] max-w-[calc(100vw-2rem)] rounded-3xl border border-[#E7E5F6] bg-white shadow-[0_24px_64px_rgba(79,70,229,0.14)] overflow-hidden"
         style={{ animation: 'slideDown 0.18s ease-out' }}
       >
         <style>{`
@@ -77,14 +77,14 @@ export default function CheckInPanel({ onClose }: CheckInPanelProps) {
         `}</style>
 
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#F3F4F6] px-5 py-4">
+        <div className="flex items-center justify-between border-b border-[#F3F2FF] px-5 py-4">
           <div className="flex items-center gap-2">
             <Flame className="h-5 w-5 text-[#3B82F6]" />
             <span className="font-semibold text-[#1C1C1E]">Daily Check-in</span>
           </div>
           <button
             onClick={onClose}
-            className="flex h-7 w-7 items-center justify-center rounded-full text-[#6B7280] hover:bg-[#F3F4F6]"
+            className="flex h-7 w-7 items-center justify-center rounded-full text-[#5A6178] hover:bg-[#F3F2FF]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -95,7 +95,7 @@ export default function CheckInPanel({ onClose }: CheckInPanelProps) {
           <div className="px-5 py-8 text-center">
             <Flame className="h-10 w-10 text-[#3B82F6] mx-auto mb-3" />
             <p className="font-semibold text-[#1C1C1E] mb-1">Connect your wallet</p>
-            <p className="text-sm text-[#6B7280] mb-5">Connect to see your on-chain points and check in daily.</p>
+            <p className="text-sm text-[#5A6178] mb-5">Connect to see your on-chain points and check in daily.</p>
             <button
               onClick={() => { connectWallet(); onClose(); }}
               className="w-full rounded-2xl bg-[#3B82F6] py-3 font-semibold text-white hover:bg-[#2563EB] transition-colors"
@@ -110,13 +110,13 @@ export default function CheckInPanel({ onClose }: CheckInPanelProps) {
         ) : (
           <>
             {/* Points summary */}
-            <div className="flex items-center justify-between bg-[#F5F6F8] px-5 py-4">
+            <div className="flex items-center justify-between bg-[#F6F5FF] px-5 py-4">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#6B7280]">Total Points</p>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#5A6178]">Total Points</p>
                 <p className="text-3xl font-bold text-[#1C1C1E]">{total.toLocaleString()}</p>
               </div>
               <div className="text-right">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#6B7280]">Streak</p>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#5A6178]">Streak</p>
                 <div className="flex items-center gap-1 justify-end">
                   <Flame className="h-4 w-4 text-[#3B82F6]" />
                   <p className="text-3xl font-bold text-[#1C1C1E]">{streak}</p>
@@ -126,7 +126,7 @@ export default function CheckInPanel({ onClose }: CheckInPanelProps) {
 
             {/* 7-day weekly grid */}
             <div className="px-5 pt-4">
-              <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#6B7280]">
+              <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#5A6178]">
                 Weekly Cycle — {completedWeeklyDays}/7 days
               </p>
               <div className="grid grid-cols-7 gap-1.5">
@@ -142,7 +142,7 @@ export default function CheckInPanel({ onClose }: CheckInPanelProps) {
                           ? 'bg-[#3B82F6] border-[#3B82F6] text-white'
                           : isToday
                           ? 'bg-[#EFF6FF] border-[#3B82F6] text-[#3B82F6]'
-                          : 'bg-[#F5F6F8] border-[#E5E7EB] text-[#9CA3AF]'
+                          : 'bg-[#F6F5FF] border-[#E7E5F6] text-[#8A90A8]'
                       }`}
                     >
                       <span className="text-[9px] font-bold uppercase tracking-wide">
@@ -201,7 +201,7 @@ export default function CheckInPanel({ onClose }: CheckInPanelProps) {
                   {statusLabel()}
                 </button>
               ) : (
-                <div className="flex items-center justify-center gap-2 rounded-2xl bg-[#F3F4F6] py-3.5 text-sm font-semibold text-[#6B7280]">
+                <div className="flex items-center justify-center gap-2 rounded-2xl bg-[#F3F2FF] py-3.5 text-sm font-semibold text-[#5A6178]">
                   <Star className="h-4 w-4 text-[#3B82F6]" />
                   Already checked in today
                 </div>
@@ -209,7 +209,7 @@ export default function CheckInPanel({ onClose }: CheckInPanelProps) {
             </div>
 
             {/* 30-day grand prize progress */}
-            <div className="border-t border-[#F3F4F6] px-5 py-4">
+            <div className="border-t border-[#F3F2FF] px-5 py-4">
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-1.5">
                   <Trophy className="h-4 w-4 text-[#3B82F6]" />
@@ -217,13 +217,13 @@ export default function CheckInPanel({ onClose }: CheckInPanelProps) {
                 </div>
                 <span className="text-sm font-bold text-[#3B82F6]">+{GRAND_PRIZE_30} pts</span>
               </div>
-              <div className="mb-1 h-2 w-full overflow-hidden rounded-full bg-[#F3F4F6]">
+              <div className="mb-1 h-2 w-full overflow-hidden rounded-full bg-[#F3F2FF]">
                 <div
                   className="h-full rounded-full bg-[#3B82F6] transition-all duration-500"
                   style={{ width: `${grandPrizePct}%` }}
                 />
               </div>
-              <p className="text-[10px] text-[#9CA3AF]">
+              <p className="text-[10px] text-[#8A90A8]">
                 {grandPrizeProgress} / {GRAND_PRIZE_STREAK} consecutive days
                 {grandPrizeProgress >= GRAND_PRIZE_STREAK ? ' — 🏆 Unlocked!' : ''}
               </p>

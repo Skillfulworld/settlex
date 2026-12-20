@@ -48,7 +48,7 @@ export default function LandingPage() {
   const { connectWallet, isConnected, walletAddress } = useWallet();
   const [contactOpen, setContactOpen] = useState(false);
   return (
-    <div className="min-h-screen bg-[#F5F6F8] text-[#1C1C1E] relative overflow-hidden">
+    <div className="min-h-screen bg-[#F6F5FF] text-[#1C1C1E] relative overflow-hidden">
 
       {/* ── Decorative geometry layer ── */}
       {/* Top-left cluster */}
@@ -136,9 +136,9 @@ export default function LandingPage() {
           {/* Left: copy */}
           <div className="flex-1 max-w-xl">
             <motion.div initial="hidden" animate="visible" variants={fade(0)}>
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-3 py-1 mb-6 shadow-sm">
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#E7E5F6] bg-white px-3 py-1 mb-6 shadow-sm">
                 <span className="h-2 w-2 rounded-full bg-[#34D399]" />
-                <span className="text-xs font-medium text-[#6B7280]">Live on Arc Mainnet</span>
+                <span className="text-xs font-medium text-[#5A6178]">Live on Arc Mainnet</span>
               </div>
             </motion.div>
 
@@ -152,7 +152,7 @@ export default function LandingPage() {
 
             <motion.p
               initial="hidden" animate="visible" variants={fade(0.16)}
-              className="text-lg text-[#6B7280] leading-relaxed mb-8 max-w-md"
+              className="text-lg text-[#5A6178] leading-relaxed mb-8 max-w-md"
             >
               Settle Exchange turns wallet addresses into reusable contacts.
               Save once, send anytime — to any wallet, on any supported chain.
@@ -172,7 +172,7 @@ export default function LandingPage() {
                 href="https://github.com/Skillfulworld/settlex"
                 target="_blank"
                 rel="noreferrer"
-                className="rounded-full border border-[#E5E7EB] bg-white px-7 py-3.5 font-semibold text-[#1C1C1E] hover:bg-[#F5F6F8] transition-all"
+                className="rounded-full border border-[#E7E5F6] bg-white px-7 py-3.5 font-semibold text-[#1C1C1E] hover:bg-[#F6F5FF] transition-all"
               >
                 GitHub
               </a>
@@ -191,7 +191,7 @@ export default function LandingPage() {
               ].map(({ label, dot }) => (
                 <div key={label} className="flex items-center gap-1.5">
                   <span className="h-2 w-2 rounded-full" style={{ backgroundColor: dot }} />
-                  <span className="text-xs font-medium text-[#6B7280]">{label}</span>
+                  <span className="text-xs font-medium text-[#5A6178]">{label}</span>
                 </div>
               ))}
             </motion.div>
@@ -251,14 +251,14 @@ export default function LandingPage() {
                     <div className="w-9 h-9 rounded-2xl flex items-center justify-center" style={{ backgroundColor: color + '20' }}>
                       <Icon className="w-4 h-4" style={{ color }} />
                     </div>
-                    <span className="text-[8px] font-medium text-[#6B7280]">{label}</span>
+                    <span className="text-[8px] font-medium text-[#5A6178]">{label}</span>
                   </div>
                 ))}
               </div>
 
               {/* Contacts list */}
               <div className="px-3 mt-3">
-                <div className="text-[9px] font-semibold text-[#6B7280] uppercase tracking-wide mb-1.5 px-1">Recent Contacts</div>
+                <div className="text-[9px] font-semibold text-[#5A6178] uppercase tracking-wide mb-1.5 px-1">Recent Contacts</div>
                 {[
                   { name: 'Alice', addr: '0xAb3...1f2', color: '#6D5DF6' },
                   { name: 'Bob', addr: '0x9c1...4e7', color: '#4DA3FF' },
@@ -270,9 +270,9 @@ export default function LandingPage() {
                     </div>
                     <div className="flex-1">
                       <div className="text-[10px] font-semibold text-[#1C1C1E]">{name}</div>
-                      <div className="text-[8px] text-[#6B7280]">{addr}</div>
+                      <div className="text-[8px] text-[#5A6178]">{addr}</div>
                     </div>
-                    <ArrowUpRight className="w-3 h-3 text-[#6B7280]" />
+                    <ArrowUpRight className="w-3 h-3 text-[#5A6178]" />
                   </div>
                 ))}
               </div>
@@ -352,7 +352,7 @@ export default function LandingPage() {
             {
               icon: <Check className="h-5 w-5" />,
               color: '#1C1C1E',
-              bg: '#F3F4F6',
+              bg: '#F3F2FF',
               title: 'USDC is the gas',
               desc: 'On Arc, USDC is the native gas token. One asset pays for everything — no ETH, no MATIC, no separate gas management.',
               shape: <Geo.Dot className="absolute top-4 right-4 w-5 h-5 bg-[#1C1C1E] opacity-10" />,
@@ -364,14 +364,14 @@ export default function LandingPage() {
               whileInView="visible"
               viewport={{ once: true }}
               variants={fade(i * 0.05)}
-              className="relative rounded-3xl border border-[#E5E7EB] bg-white p-6 shadow-[0_4px_16px_rgba(0,0,0,0.05)] overflow-hidden hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(0,0,0,0.08)] transition-all"
+              className="relative rounded-3xl border border-[#E7E5F6] bg-white p-6 shadow-[0_4px_16px_rgba(0,0,0,0.05)] overflow-hidden hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(0,0,0,0.08)] transition-all"
             >
               {shape}
               <div className="w-10 h-10 rounded-2xl flex items-center justify-center mb-4" style={{ backgroundColor: bg, color }}>
                 {icon}
               </div>
               <h3 className="text-base font-bold text-[#1C1C1E] mb-2">{title}</h3>
-              <p className="text-sm text-[#6B7280] leading-relaxed">{desc}</p>
+              <p className="text-sm text-[#5A6178] leading-relaxed">{desc}</p>
             </motion.div>
           ))}
         </div>
@@ -382,12 +382,12 @@ export default function LandingPage() {
         <div className="grid md:grid-cols-2 gap-5">
           <motion.div
             initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fade(0)}
-            className="relative rounded-3xl border border-[#E5E7EB] bg-white p-8 overflow-hidden"
+            className="relative rounded-3xl border border-[#E7E5F6] bg-white p-8 overflow-hidden"
           >
             <Geo.Circle className="absolute top-0 right-0 w-24 h-24 bg-[#FF6B6B] opacity-10 translate-x-8 -translate-y-8" />
-            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#9CA3AF] mb-3">The Problem</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#8A90A8] mb-3">The Problem</p>
             <p className="text-2xl font-bold text-[#1C1C1E] mb-3 leading-tight">Wallet addresses are made for machines, not people.</p>
-            <p className="text-[#6B7280] text-sm leading-relaxed">Every time you pay someone in crypto you copy a 42-character hex string. One typo and the money is gone. There is no undo.</p>
+            <p className="text-[#5A6178] text-sm leading-relaxed">Every time you pay someone in crypto you copy a 42-character hex string. One typo and the money is gone. There is no undo.</p>
           </motion.div>
           <motion.div
             initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fade(0.08)}
@@ -396,13 +396,13 @@ export default function LandingPage() {
             <Geo.Circle className="absolute top-0 right-0 w-24 h-24 bg-[#6D5DF6] opacity-15 translate-x-8 -translate-y-8" />
             <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#6D5DF6] mb-3">The Solution</p>
             <p className="text-2xl font-bold text-[#1C1C1E] mb-3 leading-tight">Settle Exchange fixes that.</p>
-            <p className="text-[#6B7280] text-sm leading-relaxed">Save a wallet address once, give it a name, and send to that person forever. A contact book for your on-chain life.</p>
+            <p className="text-[#5A6178] text-sm leading-relaxed">Save a wallet address once, give it a name, and send to that person forever. A contact book for your on-chain life.</p>
           </motion.div>
         </div>
       </section>
 
       {/* ── Footer ── */}
-      <footer className="relative z-10 mt-20 border-t border-[#E5E7EB] bg-white">
+      <footer className="relative z-10 mt-20 border-t border-[#E7E5F6] bg-white">
         <div className="mx-auto max-w-6xl px-6 py-12 flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex flex-col items-center md:items-start gap-3">
             <Image
@@ -413,11 +413,11 @@ export default function LandingPage() {
               className="h-7 w-auto object-contain"
               unoptimized
             />
-            <p className="text-sm text-[#6B7280]">A USDC payment layer on Arc.</p>
+            <p className="text-sm text-[#5A6178]">A USDC payment layer on Arc.</p>
           </div>
 
           <div className="flex flex-col items-center gap-4">
-            <p className="text-xs text-[#9CA3AF] uppercase tracking-widest font-semibold">Built by</p>
+            <p className="text-xs text-[#8A90A8] uppercase tracking-widest font-semibold">Built by</p>
             <a
               href="https://x.com/zkfenrir"
               target="_blank"
@@ -434,14 +434,14 @@ export default function LandingPage() {
           </div>
 
           <div className="flex flex-col items-center md:items-end gap-2 text-sm">
-            <a href="https://github.com/Skillfulworld/settlex" target="_blank" rel="noreferrer" className="text-[#6B7280] hover:text-[#1C1C1E] transition-colors">GitHub</a>
-            <button type="button" onClick={() => setContactOpen(true)} className="text-[#6B7280] hover:text-[#1C1C1E] transition-colors">Contact us</button>
-            <a href="https://www.arc.io/" target="_blank" rel="noreferrer" className="text-[#6B7280] hover:text-[#1C1C1E] transition-colors">Arc</a>
-            <a href="https://docs.arc.io/" target="_blank" rel="noreferrer" className="text-[#6B7280] hover:text-[#1C1C1E] transition-colors">Arc Docs</a>
+            <a href="https://github.com/Skillfulworld/settlex" target="_blank" rel="noreferrer" className="text-[#5A6178] hover:text-[#1C1C1E] transition-colors">GitHub</a>
+            <button type="button" onClick={() => setContactOpen(true)} className="text-[#5A6178] hover:text-[#1C1C1E] transition-colors">Contact us</button>
+            <a href="https://www.arc.io/" target="_blank" rel="noreferrer" className="text-[#5A6178] hover:text-[#1C1C1E] transition-colors">Arc</a>
+            <a href="https://docs.arc.io/" target="_blank" rel="noreferrer" className="text-[#5A6178] hover:text-[#1C1C1E] transition-colors">Arc Docs</a>
             <Link href="/contacts" className="text-[#6D5DF6] font-semibold hover:opacity-80 transition-colors">Launch App →</Link>
           </div>
         </div>
-        <div className="border-t border-[#E5E7EB] py-4 text-center text-xs text-[#9CA3AF]">
+        <div className="border-t border-[#E7E5F6] py-4 text-center text-xs text-[#8A90A8]">
           Settle Exchange is independent and not operated by Circle, Arc, or CCTP. Users are responsible for their own wallets and transactions.
         </div>
       </footer>
