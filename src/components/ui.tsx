@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { usePoints } from '@/hooks/usePoints';
 import { getChainDisplayName, isArcMainnetChainId, useWallet } from '@/context/WalletContext';
+import { ChainLogo } from '@/components/ChainLogo';
 
 const CheckInPanel = lazy(() => import('@/components/CheckInPanel'));
 
@@ -191,15 +192,17 @@ export const WalletHeader = () => {
           <div className="absolute right-0 top-14 z-50 w-56 rounded-2xl border border-[#E7E5F6] bg-[#F6F5FF] p-2 shadow-[0_14px_36px_rgba(79,70,229,0.12)]">
             {/* Network badge — suppress wrong-network warning on swap/bridge page */}
             {isArcMainnet || suppressWrongNetwork ? (
-              <div className="mb-2 px-2 py-1 text-xs font-semibold uppercase tracking-[0.24em] text-[#5A6178]">
-                {isArcMainnet ? '🟣 Arc Mainnet' : `⛓ ${getChainDisplayName(chainId)}`}
+              <div className="mb-2 flex items-center gap-2 px-2 py-1 text-xs font-semibold uppercase tracking-[0.24em] text-[#5A6178]">
+                <ChainLogo chainId={isArcMainnet ? 5042 : chainId} size={16} />
+                <span>{isArcMainnet ? 'Arc Mainnet' : getChainDisplayName(chainId)}</span>
               </div>
             ) : (
               <button
                 onClick={handleSwitchNetwork}
                 className="mb-2 flex w-full items-center gap-1.5 rounded-xl bg-[#FDECEC] px-2 py-1.5 text-xs font-semibold text-[#D64545] hover:bg-[#F9D7D7] transition-colors"
               >
-                🔴 Wrong Network — {getChainDisplayName(chainId)} · Tap to switch
+                <ChainLogo chainId={chainId} size={16} />
+                <span className="min-w-0">Wrong Network: {getChainDisplayName(chainId)} · Tap to switch</span>
               </button>
             )}
             <div className="mb-2 break-all px-2 text-xs text-[#5A6178]">
@@ -469,7 +472,7 @@ export const BottomNavigation = () => {
 
 // --- FAB ---
 export const FAB = ({ href }: { href: string }) => (
-  <Link href={href} className="fixed bottom-24 right-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-[0_10px_24px_rgba(109,93,246,0.24)] transition-all duration-200 active:scale-90">
+  <Link href={href} className="fixed bottom-24 right-6 z-40 flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-[0_10px_24px_rgba(109,93,246,0.24)] transition-all duration-200 active:scale-90">
     <Plus className="h-7 w-7" />
   </Link>
 );

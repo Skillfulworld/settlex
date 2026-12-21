@@ -9,6 +9,9 @@ export const PENNY_FEATURES = {
   send: true,      // prepare a send to a saved contact (user confirms on a card, then in the wallet)
   swap: true,      // prepare a swap with a live quote (user confirms on a card, then in the wallet)
   bridge: true,    // prepare a USDC bridge (user confirms on a card, then each step in the wallet)
+  checkin: true,   // prepare the daily points check-in (user confirms on a card, then in the wallet)
+  points: true,    // tell the user their points total and streak
+  contacts: true,  // count the user's saved contacts and show a contact's wallet addresses on a card
 } as const;
 
 export type PennyFeature = keyof typeof PENNY_FEATURES;

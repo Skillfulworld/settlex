@@ -22,6 +22,7 @@ import React, {
 } from 'react';
 import { useWallet } from '@/context/WalletContext';
 import { isActive } from '@/lib/activeSession';
+import { buildSignInMessage } from '@/lib/siwe';
 
 const SESSION_KEY = 'settlex_session_token';
 const SESSION_WALLET_KEY = 'settlex_session_wallet';
@@ -87,21 +88,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!nonceRes.ok) throw new Error('Failed to fetch nonce');
       const { nonce } = await nonceRes.json();
 
-      const now = new Date();
-      const expirationTime = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString();
-      const message = [
-        'settlex.app wants you to sign in with your Ethereum account:',
-        walletAddress,
-        '',
-        'Sign in to Settle Exchange',
-        '',
-        'URI: https://settlex.app',
-        'Version: 1',
-        'Chain ID: 5042',
-        `Nonce: ${nonce}`,
-        `Issued At: ${now.toISOString()}`,
-        `Expiration Time: ${expirationTime}`,
-      ].join('\n');
+      // The message names the site the user is really on and the network the wallet is really on,
+      // so the wallet has nothing to warn about (it compares both against what it can see).
+      let chainId = 5042;
+      try {
+        const hex = await walletProvider.request({ method: 'eth_chainId' }) as string;
+        const parsed = parseInt(hex, 16);
+        if (Number.isInteger(parsed) && parsed > 0) chainId = parsed;
+      } catch { /* fall back to Arc Mainnet */ }
+      const message = buildSignInMessage({
+        domain: window.location.host,
+        uri: window.location.origin,
+        address: walletAddress,
+        chainId,
+        nonce,
+        issuedAt: new Date(),
+      });
 
       const signature = await walletProvider.request({
         method: 'personal_sign',
@@ -113,7 +115,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message, signature, address: walletAddress.toLowerCase() }),
       });
-      if (!verifyRes.ok) throw new Error('Signature verification failed');
+      if (!verifyRes.ok) {
+        const detail = await verifyRes.json().catch(() => null) as { error?: string } | null;
+        throw new Error(detail?.error || 'Signature verification failed');
+      }
       const { sessionToken: token } = await verifyRes.json();
 
       localStorage.setItem(SESSION_KEY, token);

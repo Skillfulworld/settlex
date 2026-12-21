@@ -28,7 +28,10 @@ export function PennyLauncher({ mode = 'app' }: { mode?: PennyMode }) {
   const penny = usePenny(mode);
   const pathname = usePathname();
   // The Contacts list has its own floating "+" button in the same corner: sit just above it on phones
-  const aboveAddButton = mode === 'app' && pathname === '/contacts';
+  // On phones, keep Penny clear of the "+" button (Contacts list) and of the floating Save button on contact forms.
+  const aboveAddButton = mode === 'app' && (
+    pathname === '/contacts' || pathname === '/contacts/add' || /^\/contacts\/[^/]+\/(edit|wallets\/add)$/.test(pathname ?? '')
+  );
 
   return (
     <>

@@ -8,8 +8,11 @@ export function buildGreeting(): string {
   (f.swap ? now : soon).push('set up a swap quote');
   (f.bridge ? now : soon).push('line up a bridge to another chain');
   (f.send ? now : soon).push('send USDC to anyone in your contacts');
+  (f.checkin ? now : soon).push('check you in for the day');
   if (f.history) now.push('read your transaction history');
   if (f.balances) now.push('check your balances');
+  if (f.points) now.push('tell you your points and streak');
+  if (f.contacts) now.push("look up a saved contact's wallet address");
 
   const join = (list: string[]) =>
     list.length <= 1 ? list.join('')
@@ -39,6 +42,8 @@ export function buildChips(): Chip[] {
   if (f.send) chips.push({ label: 'Send to a contact', text: 'Send 10 USDC to ', send: false });
   if (f.swap) chips.push({ label: 'Get a swap quote', text: 'Swap 10 USDC to EURC', send: false });
   if (f.bridge) chips.push({ label: 'Bridge USDC', text: 'Bridge 10 USDC to Base', send: false });
+  if (f.checkin) chips.push({ label: 'Check in for today', text: 'Check me in for today', send: true });
+  if (f.points) chips.push({ label: 'My points', text: 'How many points do I have?', send: true });
   return chips;
 }
 

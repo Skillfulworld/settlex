@@ -2,7 +2,7 @@ import { supabaseAdmin } from '@/lib/supabase';
 import type { GeminiTool } from './gemini';
 import { PENNY_FEATURES } from './features';
 import { cleanName } from './prompt';
-import { PREPARE_SWAP, PREPARE_BRIDGE } from './tradeActions';
+import { PREPARE_SWAP, PREPARE_BRIDGE, PREPARE_CHECKIN, GET_CONTACT_DETAILS } from './tradeActions';
 
 export const PREPARE_SEND = 'prepare_send';
 
@@ -82,6 +82,27 @@ export function availableTools(): GeminiTool[] {
           amount: { type: 'string', description: 'How much USDC to bridge, as a plain decimal string such as "25".' },
         },
         required: ['to_chain', 'amount'],
+      },
+    });
+  }
+  if (PENNY_FEATURES.checkin) {
+    tools.push({
+      name: PREPARE_CHECKIN,
+      description:
+        'Prepare the user\'s daily points check-in. This does NOT check in: the app shows a card with the reward and a 0.01 USDC fee, and the user confirms in their wallet. ' +
+        'Call it when the user asks to check in or claim their daily points. It takes no inputs.',
+    });
+  }
+  if (PENNY_FEATURES.contacts) {
+    tools.push({
+      name: GET_CONTACT_DETAILS,
+      description:
+        'Show the wallet address(es) saved for one of the user\'s contacts. The app displays them on a card; you never see or write the address. ' +
+        'Call it when the user asks for a contact\'s wallet address or which wallets a contact has.',
+      parameters: {
+        type: 'object',
+        properties: { name: { type: 'string', description: 'The contact\'s name exactly as the user said it.' } },
+        required: ['name'],
       },
     });
   }

@@ -10,6 +10,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 import { randomUUID } from 'crypto'
 import { verifyMessage } from 'viem'
+import { allowedSignInHosts, validateSignInMessage } from '@/lib/siwe'
 
 export async function POST(req: NextRequest) {
   let body: { message: string; signature: string }
@@ -22,6 +23,12 @@ export async function POST(req: NextRequest) {
   const { message, signature } = body
   if (!message || !signature) {
     return NextResponse.json({ error: 'Missing message or signature' }, { status: 400 })
+  }
+
+  // 0. The message must have been written for this site and be recent (EIP-4361 domain binding)
+  const check = validateSignInMessage(message, allowedSignInHosts(req.headers))
+  if (!check.ok) {
+    return NextResponse.json({ error: check.error, code: check.code }, { status: 400 })
   }
 
   // 1. Recover the signer address from the signature using viem

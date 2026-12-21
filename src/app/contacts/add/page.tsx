@@ -33,21 +33,21 @@ export default function AddContactPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--md-sys-color-background)] p-4">
-      <div className="flex items-center gap-4 py-6">
+    <div className="min-h-screen bg-[var(--md-sys-color-background)] p-4 pb-28 min-[900px]:pb-8">
+      <div className="flex items-center gap-4 py-3">
         <button onClick={() => router.back()} className="rounded-full border border-[#E7E5F6] bg-white p-2 text-[#1C1C1E] shadow-sm">
           <X className="h-6 w-6" />
         </button>
         <h1 className="text-2xl font-semibold text-[var(--md-sys-color-on-background)]">Create contact</h1>
       </div>
 
-      <div className="flex flex-col items-center py-8">
-        <div className="mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-[#EDEBFF] text-[#6D5DF6] shadow-sm">
-          <UserPlus className="h-12 w-12" />
+      <div className="flex flex-col items-center py-3">
+        <div className="mb-1 flex h-16 w-16 items-center justify-center rounded-full bg-[#EDEBFF] text-[#6D5DF6] shadow-sm">
+          <UserPlus className="h-8 w-8" />
         </div>
       </div>
 
-      <div className="space-y-6 rounded-[32px] border border-[#E7E5F6] bg-white p-5 shadow-[0_8px_24px_rgba(79,70,229,0.06)]">
+      <div className="space-y-4 rounded-[32px] border border-[#E7E5F6] bg-white p-5 shadow-[0_8px_24px_rgba(79,70,229,0.06)]">
         <Input label="Full name" placeholder="e.g. Alice Johnson" value={name} onChange={(e: any) => setName(e.target.value)} />
 
         <SectionHeader title="Contact Info" />
@@ -62,11 +62,12 @@ export default function AddContactPage() {
         </div>
         <Input label="Notes" placeholder="Additional details..." value={notes} onChange={(e: any) => setNotes(e.target.value)} />
 
-        <div className="pt-4">
-          <Button className="w-full !text-base" onClick={handleSave}>
-            Save Contact
-          </Button>
-        </div>
+      </div>
+
+      <div className="sticky bottom-[84px] z-30 mt-4 min-[900px]:bottom-4">
+        <Button className="w-full !text-base shadow-[0_10px_24px_rgba(79,70,229,0.28)]" onClick={handleSave}>
+          Save Contact
+        </Button>
       </div>
     </div>
   );

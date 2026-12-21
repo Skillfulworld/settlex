@@ -23,9 +23,12 @@ export interface SendCardData {
   createdAt: number;
 }
 
-export type ChoiceDraft =
+export type SendChoiceDraft =
   | { kind: 'contact'; contactId: string; amount: string }
   | { kind: 'wallet'; contactId: string; walletKey: string; amount: string };
+/** "Show me this contact's wallet address" (no payment involved). */
+export interface LookupChoiceDraft { kind: 'lookup'; contactId: string }
+export type ChoiceDraft = SendChoiceDraft | LookupChoiceDraft;
 export interface PennyChoice { label: string; draft: ChoiceDraft }
 
 export type SendResolution =
@@ -87,7 +90,7 @@ export function findContacts(query: string, contacts: ContactLite[]): ContactLit
   return [];
 }
 
-function suggestions(query: string, contacts: ContactLite[]): ContactLite[] {
+export function suggestions(query: string, contacts: ContactLite[]): ContactLite[] {
   const q = norm(query);
   return contacts
     .map((c) => ({ c, d: Math.min(...norm(c.name).split(' ').map((t) => levenshtein(t, q)), levenshtein(norm(c.name), q)) }))
@@ -194,7 +197,7 @@ export function resolveSend(action: SendAction, ctx: ResolveContext): SendResolu
 }
 
 /** The user tapped one of the choice buttons. */
-export function continueChoice(draft: ChoiceDraft, ctx: ResolveContext): SendResolution {
+export function continueChoice(draft: SendChoiceDraft, ctx: ResolveContext): SendResolution {
   const contact = ctx.contacts.find((c) => c.id === draft.contactId);
   if (!contact) return { type: 'text', text: "I can't find that contact any more. Could you tell me who to pay again?" };
   const short = checkBalance(draft.amount, ctx);

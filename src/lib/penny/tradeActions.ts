@@ -13,6 +13,8 @@ export type BridgeChainName = (typeof BRIDGE_CHAIN_NAMES)[number];
 
 export const PREPARE_SWAP = 'prepare_swap';
 export const PREPARE_BRIDGE = 'prepare_bridge';
+export const PREPARE_CHECKIN = 'prepare_checkin';
+export const GET_CONTACT_DETAILS = 'get_contact_details';
 
 export interface SwapAction {
   type: 'prepare_swap';
@@ -90,4 +92,16 @@ export function validateBridgeArgs(args: Record<string, unknown>): Checked<Bridg
   const amount = cleanAmount(args.amount, 6);
   if (!amount) return { ok: false, reason: 'invalid_amount' };
   return { ok: true, action: { type: 'prepare_bridge', fromChain, toChain, amount } };
+}
+
+export interface CheckInAction { type: 'prepare_checkin' }
+export interface ContactLookupAction { type: 'show_contact'; name: string }
+
+/** The name of the contact whose wallet details the user wants to see. Never an address. */
+export function validateContactLookupArgs(args: Record<string, unknown>): Checked<ContactLookupAction> {
+  const raw = typeof args.name === 'string' ? args.name : '';
+  const name = raw.replace(/[\u0000-\u001f\u007f<>`{}\[\]\\]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+  if (!name) return { ok: false, reason: 'missing_contact_name' };
+  if (/0x[a-fA-F0-9]{40}/.test(name)) return { ok: false, reason: 'address_not_allowed' };
+  return { ok: true, action: { type: 'show_contact', name } };
 }

@@ -11,7 +11,7 @@ import { generate, PennyAiError, type GeminiContent } from '@/lib/penny/gemini';
 import { buildSystemPrompt, sanitizeContext } from '@/lib/penny/prompt';
 import { availableTools, runTool, PREPARE_SEND } from '@/lib/penny/tools';
 import { validateSendArgs, ADDRESS_PATTERN, type SendAction } from '@/lib/penny/sendAction';
-import { PREPARE_SWAP, PREPARE_BRIDGE, validateSwapArgs, validateBridgeArgs, type SwapAction, type BridgeAction } from '@/lib/penny/tradeActions';
+import { PREPARE_SWAP, PREPARE_BRIDGE, PREPARE_CHECKIN, GET_CONTACT_DETAILS, validateSwapArgs, validateBridgeArgs, validateContactLookupArgs, type SwapAction, type BridgeAction, type CheckInAction, type ContactLookupAction } from '@/lib/penny/tradeActions';
 import { hitDailyLimit } from '@/lib/penny/limits';
 
 export const dynamic = 'force-dynamic';
@@ -51,6 +51,9 @@ function toContents(messages: InMsg[]): GeminiContent[] {
   return contents;
 }
 
+/** Tools whose result is a card the browser shows (nothing is done on the server). */
+const CARD_TOOLS = [PREPARE_SEND, PREPARE_SWAP, PREPARE_BRIDGE, PREPARE_CHECKIN, GET_CONTACT_DETAILS];
+
 export async function POST(req: NextRequest) {
   const wallet = await getSessionWallet(req);
   if (!wallet) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
@@ -73,7 +76,7 @@ export async function POST(req: NextRequest) {
 
   try {
     let reply = '';
-    let action: SendAction | SwapAction | BridgeAction | undefined;
+    let action: SendAction | SwapAction | BridgeAction | CheckInAction | ContactLookupAction | undefined;
     for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
       const content = await generate({ system, contents, tools: round < MAX_TOOL_ROUNDS ? tools : [] });
       const calls = content.parts.filter((p) => p.functionCall);
@@ -82,7 +85,7 @@ export async function POST(req: NextRequest) {
         break;
       }
       // A payment, swap or bridge request: validate it and hand it to the browser as a card. Nothing is done here.
-      const tradeCall = calls.find((p) => [PREPARE_SEND, PREPARE_SWAP, PREPARE_BRIDGE].includes(p.functionCall!.name));
+      const tradeCall = calls.find((p) => CARD_TOOLS.includes(p.functionCall!.name));
       let tradeError: { reason: string } | null = null;
       if (tradeCall) {
         const args = (tradeCall.functionCall!.args ?? {}) as Record<string, unknown>;
@@ -95,6 +98,12 @@ export async function POST(req: NextRequest) {
         } else if (name === PREPARE_SWAP) {
           const checked = validateSwapArgs(args);
           if (checked.ok) { action = checked.action; reply = said || 'Let me get you a live quote.'; break; }
+          tradeError = { reason: checked.reason };
+        } else if (name === PREPARE_CHECKIN) {
+          action = { type: 'prepare_checkin' }; reply = said || 'Let us get your daily check-in ready. Please review it below.'; break;
+        } else if (name === GET_CONTACT_DETAILS) {
+          const checked = validateContactLookupArgs(args);
+          if (checked.ok) { action = checked.action; reply = said || 'Here are the details.'; break; }
           tradeError = { reason: checked.reason };
         } else {
           const checked = validateBridgeArgs(args);
@@ -111,7 +120,7 @@ export async function POST(req: NextRequest) {
           functionResponse: {
             name: p.functionCall!.name,
             response:
-              [PREPARE_SEND, PREPARE_SWAP, PREPARE_BRIDGE].includes(p.functionCall!.name)
+              CARD_TOOLS.includes(p.functionCall!.name)
                 ? { error: tradeError?.reason ?? 'invalid_arguments', note: 'Nothing was prepared. Ask the user for the missing or valid detail. Sends only support USDC; swaps support USDC, EURC and cirBTC; bridges only USDC between Arc, Ethereum, Base, Arbitrum, Optimism, Polygon and Avalanche.' }
                 : await runTool(p.functionCall!.name, (p.functionCall!.args ?? {}) as Record<string, unknown>, { wallet, origin }),
           },

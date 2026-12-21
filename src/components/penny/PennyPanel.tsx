@@ -8,6 +8,7 @@ import Link from 'next/link';
 import type { PennyApi } from '@/hooks/usePenny';
 import { SendCard } from './PennyCards';
 import { SwapCard, BridgeCard } from './PennyTradeCards';
+import { CheckInCard, ContactCard } from './PennyInfoCards';
 import { buildChips, buildVisitorChips } from '@/lib/penny/greeting';
 
 /** Penny writes plain text; tidy up any markdown the AI might add. */
@@ -137,6 +138,16 @@ export function PennyPanel({ onClose, penny }: { onClose: () => void; penny: Pen
                 onCancel={() => penny.cancelBridge(m.id)}
                 onRetry={() => penny.retryBridge(m.id)}
               />
+            ) : m.checkinCard ? (
+              <CheckInCard
+                key={m.id}
+                card={m.checkinCard}
+                onConfirm={() => void penny.confirmCheckIn(m.id)}
+                onCancel={() => penny.cancelCheckIn(m.id)}
+                onRetry={() => penny.retryCheckIn(m.id)}
+              />
+            ) : m.contactCard ? (
+              <ContactCard key={m.id} card={m.contactCard} />
             ) : m.card ? (
               <SendCard
                 key={m.id}

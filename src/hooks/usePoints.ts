@@ -134,7 +134,7 @@ async function ethCall(to: string, data: string): Promise<string> {
 }
 
 // Minimal ABI encoding/decoding (no viem dependency — works in both server and client)
-function encodeSelector(sig: string): string {
+export function encodeSelector(sig: string): string {
   // keccak256 first 4 bytes — we precompute for our specific functions
   const selectors: Record<string, string> = {
     'getUserRecord(address)': '0x67e2efc6',
@@ -154,11 +154,11 @@ function encodeSelector(sig: string): string {
   return selectors[sig] ?? sig;
 }
 
-function encodeAddress(addr: string): string {
+export function encodeAddress(addr: string): string {
   return addr.replace('0x', '').padStart(64, '0');
 }
 
-function encodeUint256(n: bigint): string {
+export function encodeUint256(n: bigint): string {
   return n.toString(16).padStart(64, '0');
 }
 
@@ -166,7 +166,7 @@ function decodeUint256(hex: string, offset = 0): bigint {
   return BigInt('0x' + hex.slice(2 + offset * 64, 2 + offset * 64 + 64));
 }
 
-async function readUserRecord(address: string): Promise<OnChainRecord> {
+export async function readUserRecord(address: string): Promise<OnChainRecord> {
   const data = encodeSelector('getUserRecord(address)') + encodeAddress(address);
   const result = await ethCall(SETTLEX_POINTS_ADDRESS, data);
   // struct returns 6 uint256 slots
@@ -180,13 +180,13 @@ async function readUserRecord(address: string): Promise<OnChainRecord> {
   };
 }
 
-async function readCanCheckIn(address: string): Promise<boolean> {
+export async function readCanCheckIn(address: string): Promise<boolean> {
   const data = encodeSelector('canCheckIn(address)') + encodeAddress(address);
   const result = await ethCall(SETTLEX_POINTS_ADDRESS, data);
   return decodeUint256(result, 0) !== BigInt(0);
 }
 
-async function readAllowance(owner: string): Promise<bigint> {
+export async function readAllowance(owner: string): Promise<bigint> {
   const data = encodeSelector('allowance(address,address)') +
     encodeAddress(owner) +
     encodeAddress(SETTLEX_POINTS_ADDRESS);

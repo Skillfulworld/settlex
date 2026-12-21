@@ -10,7 +10,7 @@ export interface GeminiPart {
   [key: string]: unknown; // thought signatures etc. must be passed back unchanged
 }
 export interface GeminiContent { role: 'user' | 'model'; parts: GeminiPart[] }
-export interface GeminiTool { name: string; description: string; parameters: Record<string, unknown> }
+export interface GeminiTool { name: string; description: string; parameters?: Record<string, unknown> }
 
 export class PennyAiError extends Error {
   constructor(public code: 'not_configured' | 'busy' | 'failed', message: string) { super(message); }

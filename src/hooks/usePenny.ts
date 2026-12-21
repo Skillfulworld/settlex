@@ -7,7 +7,7 @@ import { useContacts } from '@/context/ContactContext';
 import { readBalances, type TokenBalance } from '@/lib/penny/balances';
 import { buildGreeting, buildVisitorGreeting } from '@/lib/penny/greeting';
 import {
-  continueChoice, isExpired, redactAddresses, resolveSend, shortAddr,
+  CARD_LIFETIME_MS, continueChoice, isExpired, redactAddresses, resolveSend, shortAddr,
   type ContactLite, type PennyChoice, type ResolveContext, type SendCardData, type SendResolution,
 } from '@/lib/penny/sendResolve';
 import type { SendAction } from '@/lib/penny/sendAction';
@@ -16,7 +16,13 @@ import { executeSwap } from '@/lib/penny/exec/swap';
 import { executeBridge } from '@/lib/penny/exec/bridge';
 import { fetchSwapCard, amountFromPercent, SWAP_CARD_TTL_MS, type SwapCardData } from '@/lib/penny/swapQuote';
 import { buildBridgeCard, friendlyBridgeError, BRIDGE_CHAIN_INFO, type BridgeCardData } from '@/lib/penny/bridgeCard';
-import { SWAP_TOKENS, type SwapAction, type BridgeAction } from '@/lib/penny/tradeActions';
+import { SWAP_TOKENS, type SwapAction, type BridgeAction, type ContactLookupAction } from '@/lib/penny/tradeActions';
+import {
+  buildCheckInCard, contactCardFor, resolveContactLookup,
+  type CheckInCardData, type ContactCardData, type LookupResolution,
+} from '@/lib/penny/accountInfo';
+import { executeCheckIn } from '@/lib/penny/exec/checkin';
+import { readUserRecord, readCanCheckIn, type OnChainRecord } from '@/hooks/usePoints';
 
 export interface PennyMessage {
   id: string;
@@ -31,6 +37,10 @@ export interface PennyMessage {
   swapCard?: SwapCardData;
   /** A bridge for the user to review and confirm */
   bridgeCard?: BridgeCardData;
+  /** The daily check-in for the user to review and confirm */
+  checkinCard?: CheckInCardData;
+  /** A contact's saved wallet address(es), shown by the app (the AI never sees them) */
+  contactCard?: ContactCardData;
 }
 
 /** 'app' = signed-in wallet inside the app. 'visitor' = landing page, information only. */
@@ -58,6 +68,7 @@ const settleRestored = (list: PennyMessage[]): PennyMessage[] =>
   list.map((m) => {
     if (m.card?.status === 'sending') return { ...m, card: { ...m.card, status: 'error', error: INTERRUPTED } };
     if (m.swapCard && ['approving', 'swapping', 'refreshing'].includes(m.swapCard.status)) return { ...m, swapCard: { ...m.swapCard, status: 'error', error: INTERRUPTED } };
+    if (m.checkinCard && ['approving', 'confirming'].includes(m.checkinCard.status)) return { ...m, checkinCard: { ...m.checkinCard, status: 'error', error: INTERRUPTED } };
     if (m.bridgeCard?.status === 'bridging') return { ...m, bridgeCard: { ...m.bridgeCard, status: 'error', error: INTERRUPTED } };
     return m;
   });
@@ -106,6 +117,18 @@ export function usePenny(mode: PennyMode = 'app') {
     return data;
   }, [walletAddress]);
 
+  const pointsCache = useRef<{ wallet: string; at: number; data: { record: OnChainRecord; canCheckIn: boolean } } | null>(null);
+  const getPoints = useCallback(async (fresh = false) => {
+    if (!walletAddress) return null;
+    const c = pointsCache.current;
+    if (!fresh && c && c.wallet === walletAddress && Date.now() - c.at < 20_000) return c.data;
+    try {
+      const [record, canCheckIn] = await Promise.all([readUserRecord(walletAddress), readCanCheckIn(walletAddress)]);
+      pointsCache.current = { wallet: walletAddress, at: Date.now(), data: { record, canCheckIn } };
+      return { record, canCheckIn };
+    } catch { return null; }
+  }, [walletAddress]);
+
   const push = useCallback((...msgs: PennyMessage[]) => setMessages((m) => [...m, ...msgs]), []);
   const say = useCallback((text: string, tone?: 'normal' | 'error') => push({ id: newId(), role: 'penny', text, tone }), [push]);
   const updateMessage = useCallback((id: string, patch: (m: PennyMessage) => PennyMessage) => setMessages((list) => list.map((m) => (m.id === id ? patch(m) : m))), []);
@@ -120,6 +143,28 @@ export function usePenny(mode: PennyMode = 'app') {
     else if (res.type === 'choices') push({ id: newId(), role: 'penny', text: res.text, choices: res.choices });
     else push({ id: newId(), role: 'penny', text: '', card: res.card });
   }, [push, say]);
+
+  const showLookup = useCallback((res: LookupResolution) => {
+    if (res.type === 'text') say(res.text);
+    else if (res.type === 'choices') push({ id: newId(), role: 'penny', text: res.text, choices: res.choices });
+    else push({ id: newId(), role: 'penny', text: '', contactCard: res.card });
+  }, [push, say]);
+
+  const updateCheckIn = useCallback((id: string, patch: Partial<CheckInCardData>) => updateMessage(id, (m) => (m.checkinCard ? { ...m, checkinCard: { ...m.checkinCard, ...patch } } : m)), [updateMessage]);
+
+  const startCheckIn = useCallback(async (reply: string) => {
+    const [pts, balances] = await Promise.all([getPoints(true), getBalances()]);
+    if (!pts) { say("I couldn't read your points just now. Please try again in a moment."); return; }
+    const res = buildCheckInCard({ record: pts.record, canCheckIn: pts.canCheckIn, usdc: balances.find((b) => b.symbol === 'USDC')?.amount ?? null });
+    if (res.type === 'text') { say(res.text); return; }
+    push({ id: newId(), role: 'penny', text: reply }, { id: newId(), role: 'penny', text: '', checkinCard: res.card });
+  }, [getPoints, getBalances, say, push]);
+
+  const startLookup = useCallback((action: ContactLookupAction, reply: string) => {
+    const res = resolveContactLookup(action.name, contactsLite());
+    if (res.type === 'card') push({ id: newId(), role: 'penny', text: reply });
+    showLookup(res);
+  }, [contactsLite, push, showLookup]);
 
   const updateSwap = useCallback((id: string, patch: Partial<SwapCardData>) => updateMessage(id, (m) => (m.swapCard ? { ...m, swapCard: { ...m.swapCard, ...patch } } : m)), [updateMessage]);
   const updateBridge = useCallback((id: string, patch: Partial<BridgeCardData>) => updateMessage(id, (m) => (m.bridgeCard ? { ...m, bridgeCard: { ...m.bridgeCard, ...patch } } : m)), [updateMessage]);
@@ -187,12 +232,20 @@ export function usePenny(mode: PennyMode = 'app') {
             headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionToken}` },
             body: JSON.stringify({
               messages: history,
-              context: { contactNames: contactsLite().map((c) => c.name), balances: await getBalances() },
+              context: await (async () => {
+                const [balances, pts] = await Promise.all([getBalances(), getPoints()]);
+                return {
+                  contactNames: contactsLite().map((c) => c.name),
+                  contactCount: contactsLite().length,
+                  balances,
+                  ...(pts ? { points: { total: pts.record.totalPoints, streak: pts.record.streak, canCheckIn: pts.canCheckIn, day: pts.record.weekCycleDay } } : {}),
+                };
+              })(),
             }),
           });
       const json = await res.json().catch(() => ({}));
       if (res.ok && typeof json.reply === 'string') {
-        const action = json.action as SendAction | SwapAction | BridgeAction | undefined;
+        const action = json.action as SendAction | SwapAction | BridgeAction | { type: 'prepare_checkin' } | ContactLookupAction | undefined;
         if (mode === 'app' && action?.type === 'prepare_send') {
           const ctx: ResolveContext = { contacts: contactsLite(), addressMap: red.map, ownAddress: walletAddress, balances: await getBalances() };
           const resolution = resolveSend(action, ctx);
@@ -203,6 +256,10 @@ export function usePenny(mode: PennyMode = 'app') {
           await startSwap(action, json.reply);
         } else if (mode === 'app' && action?.type === 'prepare_bridge') {
           await startBridge(action, json.reply);
+        } else if (mode === 'app' && action?.type === 'prepare_checkin') {
+          await startCheckIn(json.reply);
+        } else if (mode === 'app' && action?.type === 'show_contact') {
+          startLookup(action, json.reply);
         } else {
           setMessages((m) => [...m, { id: newId(), role: 'penny', text: json.reply }]);
         }
@@ -214,15 +271,21 @@ export function usePenny(mode: PennyMode = 'app') {
     } finally {
       setLoading(false);
     }
-  }, [loading, walletAddress, sessionToken, contactsLite, getBalances, mode, say, showResolution, startSwap, startBridge]);
+  }, [loading, walletAddress, sessionToken, contactsLite, getBalances, getPoints, mode, say, showResolution, startSwap, startBridge, startCheckIn, startLookup]);
 
   /** The user tapped one of the answer buttons ("Which Alice?"). */
   const choose = useCallback(async (messageId: string, choice: PennyChoice) => {
     updateMessage(messageId, (m) => ({ ...m, choices: undefined }));
     push({ id: newId(), role: 'user', text: choice.label });
+    const draft = choice.draft;
+    if (draft.kind === 'lookup') {
+      const found = contactsLite().find((c) => c.id === draft.contactId);
+      showLookup(found ? contactCardFor(found) : { type: 'text', text: "I can't find that contact any more." });
+      return;
+    }
     const ctx: ResolveContext = { contacts: contactsLite(), addressMap: [], ownAddress: walletAddress, balances: await getBalances() };
-    showResolution(continueChoice(choice.draft, ctx));
-  }, [updateMessage, push, contactsLite, walletAddress, getBalances, showResolution]);
+    showResolution(continueChoice(draft, ctx));
+  }, [updateMessage, push, contactsLite, walletAddress, getBalances, showResolution, showLookup]);
 
   const cancelCard = useCallback((id: string) => {
     const card = messagesRef.current.find((m) => m.id === id)?.card;
@@ -379,6 +442,53 @@ export function usePenny(mode: PennyMode = 'app') {
 
   const clear = useCallback(() => setMessages([greeting(mode)]), [mode]);
 
+  const cancelCheckIn = useCallback((id: string) => {
+    const card = messagesRef.current.find((m) => m.id === id)?.checkinCard;
+    if (!card || card.status !== 'review') return;
+    updateCheckIn(id, { status: 'cancelled' });
+    say('No problem, I cancelled that. You have not checked in.');
+  }, [updateCheckIn, say]);
+
+  const retryCheckIn = useCallback((id: string) => {
+    const card = messagesRef.current.find((m) => m.id === id)?.checkinCard;
+    if (!card || card.status !== 'error') return;
+    updateCheckIn(id, { status: 'review', error: undefined, createdAt: Date.now() });
+  }, [updateCheckIn]);
+
+  /** The user confirmed the check-in card. Their wallet still has to approve each transaction. */
+  const confirmCheckIn = useCallback(async (id: string) => {
+    const card = messagesRef.current.find((m) => m.id === id)?.checkinCard;
+    if (!card || card.status !== 'review' || sendingRef.current) return;
+    if (Date.now() - card.createdAt > CARD_LIFETIME_MS) {
+      updateCheckIn(id, { status: 'error', error: 'This check-in request expired. Ask me again and I will set it up fresh.' });
+      return;
+    }
+    if (!walletProvider || !walletAddress) {
+      updateCheckIn(id, { status: 'error', error: 'Connect your wallet first, then try again.' });
+      return;
+    }
+    sendingRef.current = true;
+    updateCheckIn(id, { status: 'confirming', error: undefined });
+    try {
+      await ensureArc();
+      const { txHash } = await executeCheckIn({ provider: walletProvider, account: walletAddress, onProgress: (p) => updateCheckIn(id, { status: p }) });
+      updateCheckIn(id, { status: 'success', txHash });
+      const fresh = await getPoints(true);
+      const earned = card.reward + card.bonus;
+      say(`Checked in! You earned ${earned} points.${fresh ? ` You're now at ${fresh.record.totalPoints} points with a ${fresh.record.streak}-day streak.` : ''}`);
+    } catch (err) {
+      if (isUserRejection(err)) {
+        updateCheckIn(id, { status: 'cancelled' });
+        say('No problem. You cancelled it in your wallet, so you have not checked in.');
+      } else {
+        const raw = err instanceof Error ? err.message : '';
+        updateCheckIn(id, { status: 'error', error: raw && raw.length < 200 ? raw : "The check-in didn't go through. Please try again." });
+      }
+    } finally {
+      sendingRef.current = false;
+    }
+  }, [walletProvider, walletAddress, ensureArc, executeCheckIn, getPoints, say, updateCheckIn]);
+
   return {
     messages,
     loading,
@@ -394,6 +504,9 @@ export function usePenny(mode: PennyMode = 'app') {
     confirmBridge,
     cancelBridge,
     retryBridge,
+    confirmCheckIn,
+    cancelCheckIn,
+    retryCheckIn,
     clear,
     mode,
     connected: mode === 'visitor' ? true : Boolean(walletAddress),
