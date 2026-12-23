@@ -3,11 +3,14 @@
  *
  * Every transaction SettleX asks the wallet to send goes through `provider.request('eth_sendTransaction')`
  * (viem, Circle App Kit and the points hook all use the same wallet provider). Wrapping that one method
- * lets us report each hash once it is mined, without touching each feature. The wrapper never changes
- * what the wallet returns or throws, and every reporting step is fire-and-forget and error-swallowing:
- * a failure here can never affect a payment.
+ * lets us notice each transaction hash without touching each feature.
  *
- * The server does not trust the report. It re-reads the transaction from Arc (see verify.ts).
+ * Safety rules:
+ *  - The wrapper never changes what the wallet returns or throws.
+ *  - It makes NO extra requests to the wallet or its network connection. It only tells SettleX's own
+ *    server, a few seconds later, and the server reads the chain itself (see verify.ts).
+ *  - Every reporting step is fire-and-forget and swallows its own errors, so a failure here can
+ *    never affect a payment.
  */
 
 type Provider = { request: (args: { method: string; params?: unknown }) => Promise<unknown> } & Record<string, unknown>;
@@ -15,6 +18,9 @@ type Provider = { request: (args: { method: string; params?: unknown }) => Promi
 const HASH = /^0x[a-fA-F0-9]{64}$/;
 const APPROVE_SELECTOR = '0x095ea7b3';
 const MARK = '__settlexReporter';
+
+/** Wait this long before each attempt (Arc blocks are about half a second, so the first try usually works). */
+const DEFAULT_DELAYS_MS = [4_000, 9_000, 20_000, 45_000];
 
 let currentToken: string | null = null;
 const reported = new Set<string>();
@@ -26,18 +32,7 @@ export function setReporterToken(token: string | null) {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function waitForReceipt(request: Provider['request'], hash: string, timeoutMs: number, pollMs: number): Promise<'success' | 'failed' | 'timeout'> {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    try {
-      const r = (await request({ method: 'eth_getTransactionReceipt', params: [hash] })) as { status?: string } | null;
-      if (r) return r.status === '0x1' || r.status === '0x01' ? 'success' : 'failed';
-    } catch { /* keep polling */ }
-    await sleep(pollMs);
-  }
-  return 'timeout';
-}
-
+/** 'done' = nothing more to do (recorded, or the server said it isn't ours to record). 'retry' = try again later. */
 async function postReport(hash: string): Promise<'done' | 'retry'> {
   if (!currentToken) return 'done';
   try {
@@ -53,20 +48,18 @@ async function postReport(hash: string): Promise<'done' | 'retry'> {
   }
 }
 
-export async function trackTransaction(request: Provider['request'], hash: string, opts: { timeoutMs?: number; pollMs?: number; retryMs?: number } = {}): Promise<void> {
+export async function trackTransaction(hash: string, opts: { delaysMs?: number[] } = {}): Promise<void> {
   const h = hash.toLowerCase();
   if (reported.has(h)) return;
   reported.add(h);
-  const status = await waitForReceipt(request, hash, opts.timeoutMs ?? 90_000, opts.pollMs ?? 2_000);
-  if (status !== 'success') return;
-  for (let attempt = 0; attempt < 4; attempt++) {
+  for (const delay of opts.delaysMs ?? DEFAULT_DELAYS_MS) {
+    await sleep(delay);
     if ((await postReport(hash)) === 'done') return;
-    await sleep(opts.retryMs ?? 3_000);
   }
 }
 
 /** Wraps `provider.request` once. Returns false if the provider can't be wrapped (then nothing changes). */
-export function installActivityReporter(provider: unknown, opts: Parameters<typeof trackTransaction>[2] = {}): boolean {
+export function installActivityReporter(provider: unknown, opts: Parameters<typeof trackTransaction>[1] = {}): boolean {
   const p = provider as Provider | null;
   if (!p || typeof p.request !== 'function') return false;
   if ((p as Record<string, unknown>)[MARK]) return true;
@@ -78,7 +71,7 @@ export function installActivityReporter(provider: unknown, opts: Parameters<type
         if (args?.method === 'eth_sendTransaction' && typeof result === 'string' && HASH.test(result)) {
           const tx = (Array.isArray(args.params) ? args.params[0] : null) as { data?: string } | null;
           const data = typeof tx?.data === 'string' ? tx.data.toLowerCase() : '';
-          if (!data.startsWith(APPROVE_SELECTOR)) void trackTransaction(original, result, opts).catch(() => {});
+          if (!data.startsWith(APPROVE_SELECTOR)) void trackTransaction(result, opts).catch(() => {});
         }
       } catch { /* never let reporting affect the wallet call */ }
       return result;

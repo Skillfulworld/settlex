@@ -38,8 +38,12 @@ export interface PublicStats {
 const num = (v: string | number | null | undefined) => (v === null || v === undefined ? 0 : Number(v)) || 0;
 const round = (n: number, dp = 6) => Math.round(n * 10 ** dp) / 10 ** dp;
 
-/** Wallets that are SettleX's own (fee wallet + STATS_EXCLUDED_WALLETS). Public, by design. */
+/**
+ * SettleX's own wallets, left out of the public numbers ONLY when STATS_EXCLUDE_TEAM=true.
+ * By default nothing is excluded: every verified transaction counts.
+ */
 export function teamWallets(): string[] {
+  if (process.env.STATS_EXCLUDE_TEAM !== 'true') return [];
   const extra = (process.env.STATS_EXCLUDED_WALLETS ?? '')
     .split(',').map((s) => s.trim().toLowerCase()).filter((s) => /^0x[a-f0-9]{40}$/.test(s));
   const fee = feeWallet();

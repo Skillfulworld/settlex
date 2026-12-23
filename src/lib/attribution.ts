@@ -8,6 +8,9 @@
  *
  *   suffix = cbor({"a": "settlex"}) | cborLength (2 bytes) | schemaId (0x02) | marker (16 bytes)
  *
+ * STATUS: currently switched OFF (ATTRIBUTION_ENABLED = false). While off, nothing is appended and every
+ * transaction is exactly what it was before. It can be switched back on after more real-wallet testing.
+ *
  * ERC-8021 is a draft standard. Only transactions whose calldata SettleX fully
  * controls are tagged. Peach swaps are NOT tagged: their calldata is signed by
  * Peach and a tag makes the router reject it. Circle App Kit sends/bridges can't
@@ -16,6 +19,9 @@
  */
 
 export type Hex = `0x${string}`;
+
+/** Master switch. When false, no transaction is tagged. */
+export const ATTRIBUTION_ENABLED = false;
 
 export const ATTRIBUTION_CODE = 'settlex';
 /** "8021" repeated, as defined by ERC-8021. */
@@ -33,13 +39,13 @@ export function buildAttributionSuffix(code: string = ATTRIBUTION_CODE): Hex {
   return ('0x' + toHex(cbor) + toHex([len >> 8, len & 0xff]) + '02' + ERC8021_MARKER) as Hex;
 }
 
-/** The suffix for SettleX, ready to append. */
-export const ATTRIBUTION_SUFFIX: Hex = buildAttributionSuffix();
+/** The suffix for SettleX, ready to append. Undefined while tagging is switched off. */
+export const ATTRIBUTION_SUFFIX: Hex | undefined = ATTRIBUTION_ENABLED ? buildAttributionSuffix() : undefined;
 
 /** Returns calldata with the SettleX suffix appended (no-op if already tagged). */
 export function withAttribution(data: string): Hex {
   const d = data.startsWith('0x') ? data : '0x' + data;
-  if (hasAttribution(d)) return d as Hex;
+  if (!ATTRIBUTION_SUFFIX || hasAttribution(d)) return d as Hex;
   return (d + ATTRIBUTION_SUFFIX.slice(2)) as Hex;
 }
 

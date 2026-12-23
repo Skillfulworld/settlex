@@ -131,18 +131,23 @@ export default function StatsPage() {
           )}
 
           <p className="mt-3 text-[12px] text-[#8A90A8]">
-            {stats.scope.includesTeamWallets ? 'Includes SettleX team and test wallets.' : 'Excludes SettleX team and test wallets.'}{' '}
-            <button type="button" onClick={() => setIncludeTeam((v) => !v)} className="font-medium text-[#6D5DF6] underline-offset-2 hover:underline">
-              {stats.scope.includesTeamWallets ? 'Hide them' : 'Include them'}
-            </button>
-            {' · '}Updated {new Date(stats.generatedAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}
+            {(stats.scope.excludedWallets > 0 || includeTeam) && (
+              <>
+                {stats.scope.includesTeamWallets ? 'Includes SettleX team and test wallets.' : 'Excludes SettleX team and test wallets.'}{' '}
+                <button type="button" onClick={() => setIncludeTeam((v) => !v)} className="font-medium text-[#6D5DF6] underline-offset-2 hover:underline">
+                  {stats.scope.includesTeamWallets ? 'Hide them' : 'Include them'}
+                </button>
+                {' · '}
+              </>
+            )}
+            Updated {new Date(stats.generatedAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}
           </p>
 
           <h2 className="mt-8 text-[20px] font-bold text-[#111827]" style={display}>Verify it yourself</h2>
-          <p className="mt-1 text-[14px] text-[#5A6178]">You don&apos;t have to trust this page. Four independent ways to check the numbers on the Arc explorer:</p>
+          <p className="mt-1 text-[14px] text-[#5A6178]">You don&apos;t have to trust this page. Independent ways to check the numbers on the Arc explorer:</p>
 
           <div className="mt-4 space-y-3">
-            <Step icon={Wallet} title="1. The SettleX fee wallet">
+            <Step icon={Wallet} title="The SettleX fee wallet">
               Every swap and bridge pays SettleX&apos;s small fee to one public wallet, and every check-in pays 0.01 USDC. Add up its incoming transfers.
               {stats.verify.feeWallet && (
                 <a className="mt-1.5 flex items-center gap-1 break-all font-mono text-[12px] text-[#6D5DF6] hover:underline" href={`${explorer}/address/${stats.verify.feeWallet}`} target="_blank" rel="noopener noreferrer">
@@ -150,7 +155,7 @@ export default function StatsPage() {
                 </a>
               )}
             </Step>
-            <Step icon={FileCheck2} title="2. The points contract">
+            <Step icon={FileCheck2} title="The points contract">
               Every daily check-in and task claim is an on-chain event from the SettleXPoints contract.
               <span className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1">
                 {stats.verify.pointsContracts.map((a, i) => (
@@ -160,11 +165,13 @@ export default function StatsPage() {
                 ))}
               </span>
             </Step>
-            <Step icon={Tag} title="3. The SettleX tag on transactions">
+            {stats.taggedShare > 0 && (
+            <Step icon={Tag} title="The SettleX tag on transactions">
               Check-ins, task claims and Uniswap swaps built by SettleX end with a short tag for <span className="font-semibold text-[#111827]">&quot;{stats.verify.attributionCode}&quot;</span> (ERC-8021 transaction attribution). Open any such transaction on the explorer, view its raw input data, and it ends with <span className="font-mono text-[11px] break-all">…0b02 8021 8021 8021 8021 8021 8021 8021 8021</span>.
               {stats.totals.transactions > 0 && <span className="mt-1 block text-[12px]">{Math.round(stats.taggedShare * 100)}% of the transactions above carry the tag. Sends, bridges and Peach swaps are built by other software and can&apos;t be tagged.</span>}
             </Step>
-            <Step icon={ShieldCheck} title="4. Every transaction, one by one">
+            )}
+            <Step icon={ShieldCheck} title="Every transaction, one by one">
               Download the full list of verified transaction hashes with amounts and explorer links, and spot-check any of them. Wallet addresses are left out.
               <a className="mt-2 inline-flex h-9 items-center gap-1.5 rounded-full bg-[#6D5DF6] px-4 text-[13px] font-semibold text-white hover:bg-[#5B4DE0]" href={`/api/stats/export${includeTeam ? '?all=1' : ''}`}>
                 <Download size={14} /> Download CSV
