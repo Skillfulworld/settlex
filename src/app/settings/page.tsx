@@ -130,6 +130,16 @@ export default function SettingsPage() {
         <SectionHeader title="About" />
         <SettingItem title="Version" description="1.0.0-alpha" onClick={() => setDialog({ title: 'Version', message: 'Settle Exchange\nVersion 1.0.0-alpha\nBuilt on Arc Mainnet' })} />
         <SettingItem title="Privacy Policy" onClick={() => setDialog({ title: 'Privacy Policy', message: 'Privacy Policy coming soon.' })} />
+        <Link
+          href="/stats"
+          className="flex w-full items-center gap-4 rounded-[24px] border border-[#E7E5F6] bg-white p-4 text-left transition-colors hover:bg-[#F9FAFB]"
+        >
+          <div className="min-w-0 flex-1">
+            <p className="text-[16px] font-medium text-[#1C1C1E]">SettleX stats</p>
+            <p className="text-[13px] text-[#5A6178]">Verified activity on Arc, with proof you can check</p>
+          </div>
+          <ChevronRight className="h-5 w-5 text-[#5A6178]" />
+        </Link>
 
         <SectionHeader title="Help" />
         <button

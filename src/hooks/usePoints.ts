@@ -12,6 +12,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useWallet } from '@/context/WalletContext';
+import { withAttribution } from '@/lib/attribution';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -325,7 +326,7 @@ export function usePoints() {
         params: [{
           from: walletAddress,
           to: SETTLEX_POINTS_ADDRESS,
-          data: checkInData,
+          data: withAttribution(checkInData),
         }],
       }) as string;
 
@@ -368,7 +369,7 @@ export function usePoints() {
       const data = encodeSelector('claimContactTask()');
       const txHash = await walletProvider.request({
         method: 'eth_sendTransaction',
-        params: [{ from: walletAddress, to: SETTLEX_POINTS_ADDRESS, data }],
+        params: [{ from: walletAddress, to: SETTLEX_POINTS_ADDRESS, data: withAttribution(data) }],
       }) as string;
       await waitForTx(txHash, walletProvider);
       setTaskStatus(s => ({ ...s, [key]: 'success' }));
@@ -421,7 +422,7 @@ export function usePoints() {
 
       const txHash = await walletProvider.request({
         method: 'eth_sendTransaction',
-        params: [{ from: walletAddress, to: SETTLEX_POINTS_ADDRESS, data: '0x' + data.slice(2) }],
+        params: [{ from: walletAddress, to: SETTLEX_POINTS_ADDRESS, data: withAttribution('0x' + data.slice(2)) }],
       }) as string;
       await waitForTx(txHash, walletProvider);
       setTaskStatus(s => ({ ...s, [taskId]: 'success' }));
@@ -476,7 +477,7 @@ export function usePoints() {
       const data = selector + encodeAddress(referrerAddress);
       const txHash = await walletProvider.request({
         method: 'eth_sendTransaction',
-        params: [{ from: walletAddress, to: SETTLEX_POINTS_ADDRESS, data }],
+        params: [{ from: walletAddress, to: SETTLEX_POINTS_ADDRESS, data: withAttribution(data) }],
       }) as string;
       await waitForTx(txHash, walletProvider);
       setTaskStatus(s => ({ ...s, [key]: 'success' }));

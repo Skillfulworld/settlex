@@ -10,6 +10,7 @@ import { arc } from 'viem/chains';
 import { ROUTER_FEE_ABI, encodeFeeSwapCalls } from '@/lib/swapFee';
 import { PEACH_ROUTER_V2, PEACH_MIN_SECS_LEFT, assertPeachTx, peachSecsLeft } from '@/lib/peach';
 import type { SwapCardData } from '../swapQuote';
+import { ATTRIBUTION_SUFFIX } from '@/lib/attribution';
 
 const ARC_RPC = 'https://rpc.mainnet.arc.io'; // arc-studio-allow-onchain-literal
 const ROUTER = '0x53BF6B0684Ec7eF91e1387Da3D1a1769bC5A6F77' as Hex; // arc-studio-allow-onchain-literal — Uniswap V3 SwapRouter02
@@ -119,7 +120,7 @@ export async function executeSwap(opts: {
           tokenIn: quote.tokenInAddress, tokenOut: quote.tokenOutAddress, poolFee: quote.fee, amountIn,
           minAmountOut: BigInt(quote.minAmountOut), user: account, feeBips, feeRecipient: feeRecipient as Hex,
         })],
-        account, maxFeePerGas: MAX_FEE,
+        account, dataSuffix: ATTRIBUTION_SUFFIX, maxFeePerGas: MAX_FEE,
       })
     : await walletClient.writeContract({
         address: ROUTER, abi: ROUTER_ABI, functionName: 'exactInputSingle',
@@ -127,7 +128,7 @@ export async function executeSwap(opts: {
           tokenIn: quote.tokenInAddress, tokenOut: quote.tokenOutAddress, fee: quote.fee, recipient: account,
           amountIn, amountOutMinimum: BigInt(quote.minAmountOut), sqrtPriceLimitX96: BigInt(0),
         }],
-        account, maxFeePerGas: MAX_FEE,
+        account, dataSuffix: ATTRIBUTION_SUFFIX, maxFeePerGas: MAX_FEE,
       });
   return confirmed(hash);
 }

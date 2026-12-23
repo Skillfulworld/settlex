@@ -30,7 +30,7 @@ The recipient does not need a Settle Exchange account to receive funds. Settle E
 
 ### Swap
 
-Settle Exchange includes a working DEX swap interface on **Arc Mainnet**, powered by Uniswap V3, allowing users to swap supported assets without leaving the application.
+Settle Exchange includes a working DEX swap interface on **Arc Mainnet**, that compares quotes from Uniswap V3 and the Peach aggregator and shows the better price after fees, so users can swap supported assets without leaving the application.
 
 ### Bridge
 
@@ -50,6 +50,19 @@ The points system supports:
 
 Points are tied to a wallet address. When a user reconnects their wallet, their full points history reappears automatically.
 
+### Penny, your payment assistant
+
+Penny is a built-in AI helper, the round icon in the corner of every app page. Talk to her in plain words:
+
+* Send USDC to any saved contact ("send 10 USDC to Alice")
+* Get a swap quote and set up the swap
+* Set up a bridge to another chain
+* Check you in for the day and tell you your points and streak
+* Read your transaction history and balances
+* Show a saved contact's wallet address, or tell you how many contacts you have
+
+Penny only prepares things. Every payment, swap, bridge and check-in appears as a card for you to review, and nothing moves until you confirm it in your own wallet. She never sees your private keys, and wallet addresses are never sent to the AI. Penny uses an AI service, so please don't share private information in the chat. On the landing page she can also answer questions about Settle Exchange.
+
 ## Why Arc
 
 Settle Exchange is built around **USDC on Arc**.
@@ -61,7 +74,7 @@ Settle Exchange currently uses:
 * Arc Mainnet (chain ID 5042)
 * USDC as the native asset and gas token
 * CCTP V2 for cross-chain USDC transfers
-* Uniswap V3 on Arc for DEX swaps
+* Uniswap V3 and the Peach aggregator on Arc for swaps
 * On-chain Settle Exchange Points contract
 
 The goal is to make Arc practical for an everyday consumer payment experience — blockchain interaction that works without requiring users to understand it first.
@@ -74,13 +87,14 @@ Settle Exchange currently has working:
 
 * Contact-based USDC payments
 * Arc Mainnet transactions
-* DEX swaps on Arc Mainnet (Uniswap V3)
+* Swaps on Arc Mainnet (Uniswap V3 and Peach, best price shown)
 * CCTP V2 USDC bridging (7 supported chains)
 * Wallet connection (MetaMask and EVM wallets)
 * On-chain activity tracking
 * On-chain Settle Exchange Points contract
 * Points dashboard and daily check-in experience
 * Wallet-tied point persistence
+* Penny, the in-app AI payment assistant
 
 ## Architecture
 
@@ -99,7 +113,7 @@ Settle Exchange currently has working:
                             │
                  Circle / Arc Infrastructure
                    │                   │
-              Uniswap V3           CCTP V2 Bridge
+        Uniswap V3 + Peach         CCTP V2 Bridge
            (DEX on Arc)         (Cross-chain USDC)
 ```
 
@@ -107,7 +121,9 @@ Settle Exchange currently has working:
 
 The Settle Exchange Points contract is deployed on Arc Mainnet.
 
-**Address:** `0xaf75c1b6EDeE3Cf03FF1282145dD7878EcFfB7B0`
+**Current address:** `0x11207436A901ADFaFD9387A724810070baAF2C72`
+
+The first version of the contract (`0xaf75c1b6EDeE3Cf03FF1282145dD7878EcFfB7B0`) is still on-chain. It only handled check-ins; the current contract also supports daily task claims and referrals.
 
 The contract:
 - Records daily check-ins with a 20-hour cooldown
@@ -133,7 +149,8 @@ Settle Exchange connects the two.
 * **GitHub:** https://github.com/Skillfulworld/settlex
 * **Arc:** https://www.arc.io/
 * **Arc Documentation:** https://docs.arc.io/
-* **Points Contract:** https://explorer.arc.io/address/0xaf75c1b6EDeE3Cf03FF1282145dD7878EcFfB7B0
+* **Points Contract (current):** https://explorer.arc.io/address/0x11207436A901ADFaFD9387A724810070baAF2C72
+* **Points Contract (first version):** https://explorer.arc.io/address/0xaf75c1b6EDeE3Cf03FF1282145dD7878EcFfB7B0
 
 ## Development
 

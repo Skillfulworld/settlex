@@ -6,6 +6,7 @@ import { ArrowUpRight, Check, ArrowLeftRight, Repeat2, Shield, Zap } from "lucid
 import { useState } from "react";
 import { useWallet } from "@/context/WalletContext";
 import { ContactUsDialog } from "@/components/ContactUs";
+import { PennyAvatar } from "@/components/penny/PennyAvatar";
 
 const fade = (delay = 0): Variants => ({
   hidden: { opacity: 0, y: 24 },
@@ -377,6 +378,32 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* ── Meet Penny ── */}
+      <section className="relative z-10 mx-auto max-w-6xl px-6 py-10">
+        <motion.div
+          initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fade(0)}
+          className="relative flex flex-col items-center gap-6 overflow-hidden rounded-3xl border border-[#E7E5F6] bg-white p-8 text-center shadow-[0_10px_30px_rgba(79,70,229,0.08)] md:flex-row md:gap-8 md:p-10 md:text-left"
+        >
+          <Geo.Circle className="absolute -right-8 -top-8 h-28 w-28 bg-[#FFE3EE] opacity-70" />
+          <div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-full border-[4px] border-[#3B82F6] bg-white shadow-[0_8px_24px_rgba(59,130,246,0.28)]">
+            <PennyAvatar size={112} />
+          </div>
+          <div className="relative min-w-0 flex-1">
+            <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.22em] text-[#6D5DF6]">Meet Penny</p>
+            <h3 className="mb-2 text-2xl font-bold tracking-tight text-[#1C1C1E]">Your payment helper, built in.</h3>
+            <p className="text-[15px] leading-relaxed text-[#5A6178]">
+              Ask Penny in plain words to send USDC to a contact, set up a swap or a bridge, check you in for the day, or explain your activity. She prepares everything and you confirm it in your own wallet.
+            </p>
+          </div>
+          <Link
+            href="/contacts"
+            className="relative inline-flex h-12 shrink-0 items-center justify-center rounded-full bg-[#111827] px-6 text-[15px] font-semibold text-white transition-colors hover:bg-black"
+          >
+            Try Penny in the app
+          </Link>
+        </motion.div>
+      </section>
+
       {/* ── Problem / Solution ── */}
       <section className="relative z-10 mx-auto max-w-6xl px-6 py-10">
         <div className="grid md:grid-cols-2 gap-5">
@@ -435,6 +462,7 @@ export default function LandingPage() {
 
           <div className="flex flex-col items-center md:items-end gap-2 text-sm">
             <a href="https://github.com/Skillfulworld/settlex" target="_blank" rel="noreferrer" className="text-[#5A6178] hover:text-[#1C1C1E] transition-colors">GitHub</a>
+            <Link href="/stats" className="text-[#5A6178] hover:text-[#1C1C1E] transition-colors">Stats</Link>
             <button type="button" onClick={() => setContactOpen(true)} className="text-[#5A6178] hover:text-[#1C1C1E] transition-colors">Contact us</button>
             <a href="https://www.arc.io/" target="_blank" rel="noreferrer" className="text-[#5A6178] hover:text-[#1C1C1E] transition-colors">Arc</a>
             <a href="https://docs.arc.io/" target="_blank" rel="noreferrer" className="text-[#5A6178] hover:text-[#1C1C1E] transition-colors">Arc Docs</a>

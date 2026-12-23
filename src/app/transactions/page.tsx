@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import PageLayout from '@/components/PageLayout';
 import { useWallet } from '@/context/WalletContext';
+import Link from 'next/link';
 
 const ARC_RPC = 'https://rpc.mainnet.arc.io';
 const ARC_EXPLORER = 'https://explorer.arc.io';
@@ -352,6 +353,11 @@ export default function TransactionsHistoryPage() {
               Refresh
             </button>
           )}
+        </div>
+
+        <div className="mb-4 flex w-fit gap-1 rounded-full border border-[#E7E5F6] bg-white p-1 text-[13px] font-medium">
+          <span className="rounded-full bg-[#FFE3EE] px-3.5 py-1.5 text-[#B4236B]">My activity</span>
+          <Link href="/stats" className="rounded-full px-3.5 py-1.5 text-[#5A6178] hover:text-[#111827]">SettleX stats</Link>
         </div>
 
         {!isConnected ? (

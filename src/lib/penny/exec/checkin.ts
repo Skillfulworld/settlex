@@ -8,6 +8,7 @@ import {
   CHECK_IN_FEE, SETTLEX_POINTS_ADDRESS, USDC_ADDRESS,
   encodeAddress, encodeSelector, encodeUint256, readAllowance,
 } from '@/hooks/usePoints';
+import { withAttribution } from '@/lib/attribution';
 
 type Provider = { request: (args: { method: string; params?: unknown[] | Record<string, unknown> }) => Promise<unknown> };
 export type CheckInProgress = 'approving' | 'confirming';
@@ -50,7 +51,7 @@ export async function executeCheckIn(opts: {
   onProgress?.('confirming');
   const txHash = (await provider.request({
     method: 'eth_sendTransaction',
-    params: [{ from: account, to: SETTLEX_POINTS_ADDRESS, data: encodeSelector('checkIn()') }],
+    params: [{ from: account, to: SETTLEX_POINTS_ADDRESS, data: withAttribution(encodeSelector('checkIn()')) }],
   })) as string;
   await waitForSuccess(provider, txHash, 90_000, pollMs);
   return { txHash };

@@ -18,6 +18,7 @@ import { arc } from 'viem/chains';
 import { useWallet } from '@/context/WalletContext';
 import { ROUTER_FEE_ABI, encodeFeeSwapCalls } from '@/lib/swapFee';
 import { PEACH_ROUTER_V2, PEACH_MIN_SECS_LEFT, assertPeachTx, peachSecsLeft, type PeachQuote } from '@/lib/peach';
+import { ATTRIBUTION_SUFFIX } from '@/lib/attribution';
 
 // ─── Arc Mainnet constants ────────────────────────────────────────────────────
 const ARC_RPC      = 'https://rpc.mainnet.arc.io';           // arc-studio-allow-onchain-literal
@@ -392,6 +393,7 @@ export default function SwapPage() {
               }),
             ],
             account,
+            dataSuffix: ATTRIBUTION_SUFFIX,
             maxFeePerGas: parseUnits('20', 9), // Arc minimum 20 gwei
           })
         : await walletClient.writeContract({
@@ -408,6 +410,7 @@ export default function SwapPage() {
               sqrtPriceLimitX96: BigInt(0),
             }],
             account,
+            dataSuffix: ATTRIBUTION_SUFFIX,
             maxFeePerGas: parseUnits('20', 9), // Arc minimum 20 gwei
           });
 

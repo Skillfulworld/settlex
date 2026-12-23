@@ -5,6 +5,7 @@ import { ContactProvider } from "@/context/ContactContext";
 import { WalletProvider } from "@/context/WalletContext";
 import { AuthProvider } from "@/context/AuthContext";
 import { PennyLauncher } from "@/components/penny/PennyLauncher";
+import { ActivityReporter } from "@/components/ActivityReporter";
 
 export default function RootLayoutContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -37,6 +38,7 @@ export default function RootLayoutContent({ children }: { children: React.ReactN
 
             <BottomNavigation />
             <PennyLauncher />
+            <ActivityReporter />
           </main>
         )}
       </ContactProvider>
