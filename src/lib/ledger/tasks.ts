@@ -4,7 +4,7 @@
  *  - the points contract itself (how many claims were already made today).
  * A task can be claimed once per qualifying action, up to its daily limit.
  */
-import { createPublicClient, http, keccak256, toBytes, parseAbi, type Hex } from 'viem';
+import { createPublicClient, http, keccak256, toBytes, parseAbi, encodeFunctionData, decodeErrorResult, type Hex } from 'viem';
 import { supabaseAdmin } from '@/lib/supabase';
 import { verifyTransaction, POINTS_CONTRACTS } from '@/lib/ledger/verify';
 
@@ -99,4 +99,55 @@ export async function discoverToday(wallet: string): Promise<void> {
     const v = await verifyTransaction(h, wallet).catch(() => null);
     if (v?.ok) await supabaseAdmin.from('activity_ledger').upsert({ ...v.row, source: 'app' }, { onConflict: 'tx_hash', ignoreDuplicates: true });
   }
+}
+
+// ─── Test a voucher against the real contract before anyone is asked to sign ───
+
+const claimAbi = parseAbi([
+  'function claimTask(bytes32 taskId, uint256 day, uint256 nonce, bytes sig)',
+  'function operator() view returns (address)',
+  'function paused() view returns (bool)',
+  'error StaleVoucher()',
+  'error InvalidSignature()',
+  'error TaskAlreadyMaxClaimed()',
+  'error EnforcedPause()',
+]);
+
+export type ClaimSimulation =
+  | { ok: true }
+  | { ok: false; reason: 'InvalidSignature' | 'StaleVoucher' | 'TaskAlreadyMaxClaimed' | 'EnforcedPause' | 'Unknown' };
+
+/**
+ * Runs claimTask() from the user's wallet against live chain state without sending anything.
+ * If the contract would reject it (for example the server's signing key is not the contract's
+ * operator), we find out here instead of the user seeing "this transaction is likely to fail".
+ */
+export async function simulateClaim(
+  wallet: string,
+  voucher: { taskId: Hex; day: bigint; nonce: bigint; sig: Hex },
+): Promise<ClaimSimulation> {
+  const data = encodeFunctionData({ abi: claimAbi, functionName: 'claimTask', args: [voucher.taskId, voucher.day, voucher.nonce, voucher.sig] });
+  try {
+    await retry(() => client.call({ account: wallet as Hex, to: POINTS, data }), 3);
+    return { ok: true };
+  } catch (e: unknown) {
+    const err = e as { data?: Hex; cause?: { data?: Hex; cause?: { data?: Hex } } };
+    const raw = err?.data ?? err?.cause?.data ?? err?.cause?.cause?.data;
+    try {
+      if (raw) {
+        const name = decodeErrorResult({ abi: claimAbi, data: raw }).errorName;
+        return { ok: false, reason: name as 'InvalidSignature' };
+      }
+    } catch { /* fall through */ }
+    return { ok: false, reason: 'Unknown' };
+  }
+}
+
+/** Public facts for the health check: which key the contract trusts, and whether it is paused. */
+export async function contractSigningInfo(): Promise<{ operator: string; paused: boolean }> {
+  const [operator, paused] = await Promise.all([
+    retry(() => client.readContract({ address: POINTS, abi: claimAbi, functionName: 'operator' })),
+    retry(() => client.readContract({ address: POINTS, abi: claimAbi, functionName: 'paused' })),
+  ]);
+  return { operator: operator as string, paused: paused as boolean };
 }

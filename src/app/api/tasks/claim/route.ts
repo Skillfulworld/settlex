@@ -12,7 +12,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSessionWallet } from '@/lib/session';
 import {
-  TASK_LIMITS, claimsToday, progressToday, discoverToday, readyCount, taskNonce, taskHash,
+  TASK_LIMITS, claimsToday, progressToday, discoverToday, readyCount, taskNonce, taskHash, simulateClaim,
   type TaskKey,
 } from '@/lib/ledger/tasks';
 
@@ -72,6 +72,25 @@ export async function POST(req: NextRequest) {
     ));
     const account = privateKeyToAccount(signerKey as `0x${string}`);
     const sig = await account.signMessage({ message: { raw: messageHash } });
+
+    // Never hand a wallet a transaction the contract would reject: test it against the live contract first.
+    const sim = await simulateClaim(wallet, { taskId: idHash, day, nonce, sig });
+    if (!sim.ok) {
+      console.error('[tasks/claim] contract rejected the voucher:', sim.reason, 'signer=', account.address);
+      if (sim.reason === 'TaskAlreadyMaxClaimed') {
+        return NextResponse.json({ error: 'You have already claimed everything available for this task today.' }, { status: 409 });
+      }
+      if (sim.reason === 'StaleVoucher') {
+        return NextResponse.json({ error: 'The day just rolled over. Please try again in a moment.' }, { status: 409 });
+      }
+      if (sim.reason === 'EnforcedPause') {
+        return NextResponse.json({ error: 'Points claims are paused right now. Please try again later.' }, { status: 503 });
+      }
+      return NextResponse.json({
+        error: 'Task points are temporarily unavailable while we fix a setup problem. Your progress is saved, so please try again later.',
+        code: sim.reason === 'InvalidSignature' ? 'signer_mismatch' : 'rejected',
+      }, { status: 503 });
+    }
 
     return NextResponse.json({ voucher: { taskId: idHash, day: day.toString(), nonce: nonce.toString(), sig } });
   } catch (err) {
