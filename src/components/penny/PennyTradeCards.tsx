@@ -1,5 +1,6 @@
 "use client";
 
+import { feesFromGwei, fmtFee, FALLBACK_GWEI } from '@/lib/gasEstimate';
 import { ArrowDown, CheckCircle2, Circle, ExternalLink, Loader2, RefreshCw, ShieldAlert, XCircle } from 'lucide-react';
 import type { SwapCardData } from '@/lib/penny/swapQuote';
 import { BRIDGE_CHAIN_INFO, type BridgeCardData } from '@/lib/penny/bridgeCard';
@@ -41,6 +42,12 @@ export const ErrorBox = ({ text }: { text: string }) => (
   </p>
 );
 
+/** Estimated network fee for a route, from Arc's live gas price when we have it. */
+function routeFee(card: SwapCardData, route: 'uniswap' | 'peach'): string {
+  const g = card.gas ?? feesFromGwei(FALLBACK_GWEI, false);
+  return fmtFee(route === 'peach' ? g.peachUsdc : g.uniswapUsdc);
+}
+
 /** One honest line about what switching to the other route would change. */
 function switchHint(card: SwapCardData): string {
   if (!card.other) return '';
@@ -48,12 +55,12 @@ function switchHint(card: SwapCardData): string {
   const amount = `${Math.abs(diff).toFixed(Math.abs(diff) < 1 ? 4 : 2)} ${card.toToken}`;
   if (card.other.route === 'peach') {
     return diff > 0
-      ? `You'd get about ${amount} more, but the network fee is higher (about 0.01 USDC).`
+      ? `You'd get about ${amount} more, but the network fee is higher (about ${routeFee(card, 'peach')} USDC).`
       : `Peach isn't better on price here, and its network fee is higher.`;
   }
   return diff < 0
-    ? `Lower network fee (about 0.004 USDC), but you'd get about ${amount} less.`
-    : `Lower network fee (about 0.004 USDC)${diff > 0 ? ` and about ${amount} more` : ''}.`;
+    ? `Lower network fee (about ${routeFee(card, 'uniswap')} USDC), but you'd get about ${amount} less.`
+    : `Lower network fee (about ${routeFee(card, 'uniswap')} USDC)${diff > 0 ? ` and about ${amount} more` : ''}.`;
 }
 
 /** A swap Penny prepared with a live quote. Nothing moves until the user confirms here AND in their wallet. */
@@ -91,7 +98,7 @@ export function SwapCard({
 
       <dl className="mt-3 space-y-1.5 text-[13px]">
         <Row label="Route">{ROUTE_LABEL[card.route]}</Row>
-        <Row label="Network fee (typical)">{card.route === 'peach' ? 'about 0.01 USDC' : 'about 0.004 USDC'}</Row>
+        <Row label={card.gas?.live ? 'Network fee (live est.)' : 'Network fee (typical)'}>about {routeFee(card, card.route)} USDC</Row>
         {card.other && <Row label="Other route">{ROUTE_LABEL[card.other.route]} · {card.other.netOut} {card.toToken}</Row>}
         <Row label={`Platform fee (${pct(card.feeBips)})`}>{card.feeAmount} {card.toToken}</Row>
         <Row label="Minimum you get">{card.minNetOut} {card.toToken}</Row>

@@ -5,6 +5,7 @@
  * user more after the platform fee, and returns a card for the chat. The raw quotes are kept on the
  * card so the executor can use exactly what the user was shown.
  */
+import { fetchGasEstimate } from '@/lib/gasEstimate';
 import { formatUnits, parseUnits, type Hex } from 'viem';
 import type { PeachQuote } from '@/lib/peach';
 import { SWAP_TOKENS, type SwapToken } from './tradeActions';
@@ -36,6 +37,8 @@ export interface SwapCardData {
   feeAmount: string;
   feeBips: number;
   minNetOut: string;
+  /** Estimated network fee for each route (USDC), from Arc's live gas price when available. */
+  gas?: { uniswapUsdc: number; peachUsdc: number; live: boolean };
   /** The other route's result, for the comparison line (if both answered). */
   other?: { route: SwapRouteKind; netOut: string };
   uniswap: UniswapQuote | null;
@@ -86,10 +89,12 @@ export async function fetchSwapCard(
   const post = (url: string) => doFetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
 
   // Ask both routes at once. Peach is optional: if it fails, Uniswap works on its own.
+  const gasPromise = fetchGasEstimate(doFetch as typeof fetch);
   const [uniRes, peachRes] = await Promise.allSettled([
     post('/api/swap/quote').then(async (r) => ({ ok: r.ok, status: r.status, data: await r.json() })),
     post('/api/swap/peach').then((r) => r.json()),
   ]);
+  const gasEst = await gasPromise;
   const uni = uniRes.status === 'fulfilled' && uniRes.value.ok ? (uniRes.value.data as UniswapQuote) : null;
   const peach = peachRes.status === 'fulfilled' && peachRes.value?.available ? (peachRes.value.quote as PeachQuote) : null;
 
@@ -113,6 +118,7 @@ export async function fetchSwapCard(
       toToken: input.toToken,
       amountIn: input.amount,
       ...view,
+      ...(gasEst ? { gas: { uniswapUsdc: gasEst.uniswapUsdc, peachUsdc: gasEst.peachUsdc, live: gasEst.live } } : {}),
       uniswap: uni,
       peach,
       status: 'review',

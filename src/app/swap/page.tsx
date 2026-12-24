@@ -17,6 +17,7 @@ import {
 import { arc } from 'viem/chains';
 import { useWallet } from '@/context/WalletContext';
 import { ROUTER_FEE_ABI, encodeFeeSwapCalls } from '@/lib/swapFee';
+import { fetchGasEstimate, feesFromGwei, fmtFee, FALLBACK_GWEI, type GasEstimate } from '@/lib/gasEstimate';
 import { PEACH_ROUTER_V2, PEACH_MIN_SECS_LEFT, assertPeachTx, peachSecsLeft, type PeachQuote } from '@/lib/peach';
 import { ATTRIBUTION_SUFFIX } from '@/lib/attribution';
 
@@ -139,6 +140,7 @@ export default function SwapPage() {
   const [quote,    setQuote]    = useState<Quote | null>(null);
   const [peach,    setPeach]    = useState<PeachQuote | null>(null);
   const [route,    setRoute]    = useState<'uniswap' | 'peach'>('uniswap');
+  const [gas,      setGas]      = useState<GasEstimate | null>(null);
   const [notice,   setNotice]   = useState<string | null>(null);
   const [txHash,   setTxHash]   = useState<string | null>(null);
   const [errMsg,   setErrMsg]   = useState<string | null>(null);
@@ -151,6 +153,7 @@ export default function SwapPage() {
   const tokenInMeta  = TOKEN_LIST.find(t => t.symbol === tokenIn)!;
   const tokenOutMeta = TOKEN_LIST.find(t => t.symbol === tokenOut)!;
   const isOnArc = chainId && (chainId.toLowerCase() === '0x13b2' || chainId === '5042');
+  const fees = gas ?? feesFromGwei(FALLBACK_GWEI, false);
   const busy = step === 'quoting' || step === 'approving' || step === 'swapping';
 
   // The route the user is looking at (Peach if chosen and available, otherwise Uniswap)
@@ -231,6 +234,7 @@ export default function SwapPage() {
         setErrMsg(msg); setStep('error'); return;
       }
       setQuote(uni); setPeach(pq);
+      void fetchGasEstimate().then(setGas);
       // Uniswap first (it uses far less network gas). Peach is the default only if Uniswap has no route.
       setRoute(uni ? 'uniswap' : 'peach');
       if (!uni && pq) setNotice('Uniswap has no route for this swap, so Peach is selected.');
@@ -620,14 +624,19 @@ export default function SwapPage() {
                             ? bestRoute === 'peach' && <span className="font-semibold text-green-600">Best price</span>
                             : <span className="font-semibold text-[#6D5DF6]">Low gas</span>}
                         </span>
-                        <span className="block font-semibold tabular-nums text-[#111827]">{fmt(r.net, tokenOutMeta.decimals)} {tokenOut}</span>
+                        <span className="flex items-baseline justify-between gap-1">
+                          <span className="font-semibold tabular-nums text-[#111827]">{fmt(r.net, tokenOutMeta.decimals)} {tokenOut}</span>
+                          <span className="text-[10px] font-normal tabular-nums text-[#8A90A8]" title="Estimated network fee">
+                            fee ~{fmtFee(r.key === 'peach' ? fees.peachUsdc : fees.uniswapUsdc)}
+                          </span>
+                        </span>
                       </button>
                     ))}
                   </div>
                 )}
                 {quote && peach && route === 'peach' && (
                   <p className="text-[#B45309]">
-                    Peach uses more network gas (about 0.01 USDC, against about 0.004 on Uniswap).
+                    Peach uses more network gas (about {fmtFee(fees.peachUsdc)} USDC, against about {fmtFee(fees.uniswapUsdc)} on Uniswap{gas?.live ? ', at the current gas price' : ''}).
                   </p>
                 )}
                 {sel.feeBips > 0 && (
