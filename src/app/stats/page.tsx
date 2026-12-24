@@ -14,13 +14,62 @@ const usd = (n: number) => n.toLocaleString('en-US', { style: 'currency', curren
 const int = (n: number) => n.toLocaleString('en-US');
 const shortAddr = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
-function StatCard({ label, value, hint }: { label: string; value: string; hint?: string }) {
+/** The headline scoreboard: its own look (dark, with a live pulse and the 30-day rhythm), not a row of plain tiles. */
+function Scoreboard({ stats }: { stats: PublicStats }) {
+  const max = Math.max(1, ...stats.daily.map((d) => d.transactions));
   return (
-    <div className="rounded-2xl border border-[#E7E5F6] bg-white p-4 shadow-[0_2px_10px_rgba(79,70,229,0.06)]">
-      <p className="text-[12px] font-medium text-[#5A6178]">{label}</p>
-      <p className="mt-1 text-[26px] font-bold leading-tight tabular-nums text-[#111827]" style={display}>{value}</p>
-      {hint && <p className="mt-0.5 text-[11px] text-[#8A90A8]">{hint}</p>}
-    </div>
+    <section
+      aria-label="SettleX totals"
+      className="relative mt-6 overflow-hidden rounded-[32px] bg-gradient-to-br from-[#16334F] via-[#2A3A8F] to-[#5B4FE0] p-5 text-white shadow-[0_18px_44px_rgba(79,70,229,0.28)] sm:p-6"
+    >
+      <div className="pointer-events-none absolute -right-8 -top-10 h-40 w-40 rounded-full bg-[#F472B6] opacity-30" />
+      <div className="pointer-events-none absolute right-16 top-24 h-6 w-6 rotate-45 rounded-md bg-[#FFD66B] opacity-60" />
+      <div className="pointer-events-none absolute -bottom-12 left-1/3 h-32 w-32 rounded-full bg-[#7EE2C0] opacity-20" />
+
+      <div className="relative flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/80">
+        <span className="relative flex h-2 w-2">
+          <span className="absolute inline-flex h-full w-full rounded-full bg-[#7EE2C0] opacity-70 motion-safe:animate-ping" />
+          <span className="relative inline-flex h-2 w-2 rounded-full bg-[#7EE2C0]" />
+        </span>
+        Live on Arc Mainnet
+      </div>
+
+      <p className="relative mt-5 text-[13px] text-white/70">Total volume</p>
+      <p className="relative font-bold leading-none tabular-nums" style={{ ...display, fontSize: 'clamp(40px, 11vw, 60px)' }}>
+        {usd(stats.totals.volumeUsd)}
+      </p>
+
+      <dl className="relative mt-5 grid grid-cols-3 divide-x divide-white/15 rounded-2xl bg-white/10 backdrop-blur-sm">
+        {[
+          ['Transactions', int(stats.totals.transactions)],
+          ['Wallets', int(stats.totals.uniqueWallets)],
+          ['Check-ins', int(stats.byKind.checkin.transactions)],
+        ].map(([label, value]) => (
+          <div key={label} className="px-3 py-3 sm:px-4">
+            <dt className="text-[11px] text-white/70">{label}</dt>
+            <dd className="mt-0.5 text-[22px] font-bold leading-none tabular-nums" style={display}>{value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <div className="relative mt-5">
+        <div className="flex h-14 items-end gap-[3px]" role="img" aria-label="Transactions per day over the last 30 days">
+          {stats.daily.map((d) => (
+            <div
+              key={d.date}
+              title={`${d.date}: ${d.transactions} tx, ${usd(d.volumeUsd)}`}
+              className="flex-1 rounded-t bg-white"
+              style={{ height: `${d.transactions ? Math.max(8, (d.transactions / max) * 100) : 3}%`, opacity: d.transactions ? 0.85 : 0.2 }}
+            />
+          ))}
+        </div>
+        <div className="mt-1.5 flex justify-between text-[11px] text-white/60">
+          <span>{stats.daily[0]?.date}</span>
+          <span>Last 30 days</span>
+          <span>{stats.daily.at(-1)?.date}</span>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -52,7 +101,6 @@ export default function StatsPage() {
   }, [includeTeam]);
 
   const explorer = stats?.verify.explorer ?? 'https://explorer.arc.io';
-  const maxDay = Math.max(1, ...(stats?.daily.map((d) => d.transactions) ?? [1]));
   const kindTotal = stats ? Math.max(1, stats.totals.transactions) : 1;
 
   return (
@@ -74,19 +122,12 @@ export default function StatsPage() {
       )}
 
       {state === 'loading' && (
-        <div className="mt-6 grid grid-cols-2 gap-3 min-[900px]:grid-cols-4">
-          {[0, 1, 2, 3].map((i) => <div key={i} className="h-[92px] animate-pulse rounded-2xl bg-[#ECEAFB]" />)}
-        </div>
+        <div className="mt-6 h-[300px] animate-pulse rounded-[32px] bg-[#ECEAFB]" aria-hidden />
       )}
 
       {state === 'ready' && stats && (
         <>
-          <div className="mt-6 grid grid-cols-2 gap-3 min-[900px]:grid-cols-4">
-            <StatCard label="Total volume" value={usd(stats.totals.volumeUsd)} hint="USDC-denominated" />
-            <StatCard label="Transactions" value={int(stats.totals.transactions)} />
-            <StatCard label="Wallets" value={int(stats.totals.uniqueWallets)} hint="unique" />
-            <StatCard label="Check-ins" value={int(stats.byKind.checkin.transactions)} hint="on-chain, daily" />
-          </div>
+          <Scoreboard stats={stats} />
 
           {stats.totals.transactions === 0 ? (
             <p className="mt-4 rounded-2xl border border-dashed border-[#D9D5F5] bg-white p-5 text-[14px] text-[#5A6178]">
@@ -114,19 +155,6 @@ export default function StatsPage() {
                 </ul>
               </section>
 
-              <section className="mt-4 rounded-2xl border border-[#E7E5F6] bg-white p-4">
-                <div className="flex items-baseline justify-between">
-                  <h2 className="text-[15px] font-semibold text-[#111827]" style={display}>Last 30 days</h2>
-                  <span className="text-[12px] text-[#8A90A8]">transactions per day</span>
-                </div>
-                <div className="mt-3 flex h-24 items-end gap-[3px]" role="img" aria-label="Transactions per day over the last 30 days">
-                  {stats.daily.map((d) => (
-                    <div key={d.date} title={`${d.date}: ${d.transactions} tx, ${usd(d.volumeUsd)}`} className="flex-1 rounded-t bg-[#6D5DF6]/80"
-                      style={{ height: `${d.transactions ? Math.max(6, (d.transactions / maxDay) * 100) : 2}%`, opacity: d.transactions ? 1 : 0.25 }} />
-                  ))}
-                </div>
-                <div className="mt-1.5 flex justify-between text-[11px] text-[#8A90A8]"><span>{stats.daily[0]?.date}</span><span>{stats.daily.at(-1)?.date}</span></div>
-              </section>
             </>
           )}
 

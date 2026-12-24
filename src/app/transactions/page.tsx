@@ -9,6 +9,7 @@
  * so Activity never goes blank. No auth, no Supabase.
  */
 
+import { MonthCard } from '@/components/activity/MonthCard';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Search, ReceiptText, Loader2, RefreshCw, ExternalLink,
@@ -368,6 +369,7 @@ export default function TransactionsHistoryPage() {
           </div>
         ) : (
           <>
+            <MonthCard />
             <div className="mb-4 flex items-center gap-3 rounded-[20px] border border-[#E7E5F6] bg-white px-4 py-3 shadow-[0_6px_18px_rgba(79,70,229,0.04)]">
               <Search className="h-5 w-5 text-[#5A6178] shrink-0" />
               <input

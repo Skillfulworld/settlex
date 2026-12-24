@@ -20,7 +20,7 @@ export default function PointsPage() {
     doClaimContactTask, doClaimServerTask, doClaimTwitterTask, doClaimReferral,
     taskStatus, taskError, hasBeenReferred, referralCount,
   } = usePoints();
-  const { walletAddress, isConnected, connectWallet } = useWallet();
+  const { walletAddress, isConnected } = useWallet();
   const { sessionToken, signIn, isSigningIn } = useAuth();
   const tasks = useTaskStatus();
 
@@ -119,19 +119,11 @@ export default function PointsPage() {
     </section>
   );
 
-  const connectPrompt = !isConnected && (
-    <div className="flex items-center justify-between gap-3 rounded-[28px] border border-[#E7E5F6] bg-white p-4 shadow-[0_6px_18px_rgba(79,70,229,0.06)]">
-      <p className="text-[14px] text-[#5A6178]">Connect your wallet to see your points and claim tasks.</p>
-      <button type="button" onClick={() => void connectWallet()} className="shrink-0 rounded-full bg-[#6D5DF6] px-4 py-2 text-[13px] font-semibold text-white hover:bg-[#5B4DE0]">Connect wallet</button>
-    </div>
-  );
-
   return (
     <PageLayout fullWidth>
       <div className="w-full bg-[#F6F5FF] lg:grid lg:h-[calc(100dvh-65px)] lg:grid-cols-2">
         {/* Left: your progress (on phones the tasks follow the check-in) */}
         <div className="space-y-4 px-4 pb-28 pt-5 lg:overflow-y-auto lg:border-r lg:border-[#E7E5F6] lg:px-6 lg:pb-8">
-          {connectPrompt}
           <PointsHero total={total} streak={streak} todayPoints={todayPoints} canCheckIn={isCheckInAvailable} loading={isLoading && total === 0} />
           <WeeklyCheckIn
             weeklyDays={weeklyDays} cycleDay={cycleDay} canCheckIn={isCheckInAvailable} completed={completedWeeklyDays}

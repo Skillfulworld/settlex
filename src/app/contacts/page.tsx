@@ -1,4 +1,5 @@
 "use client";
+import { AddressBookCard } from '@/components/contacts/AddressBookCard';
 import { useState } from 'react';
 import { useContacts } from '@/context/ContactContext';
 import { Avatar, SearchBar, FAB } from '@/components/ui';
@@ -35,6 +36,8 @@ export default function ContactsListPage() {
             <p className="text-[#5A6178]">Your people on Settle Exchange</p>
           </div>
         </div>
+
+        <AddressBookCard contacts={contacts} />
 
         <SearchBar value={searchTerm} onChange={setSearchTerm} />
       </div>
