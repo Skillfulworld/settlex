@@ -30,7 +30,7 @@ The recipient does not need a Settle Exchange account to receive funds. Settle E
 
 ### Swap
 
-Settle Exchange includes a working DEX swap interface on **Arc Mainnet**, that quotes both Uniswap V3 and the Peach aggregator. Uniswap is the default because it uses less network gas, and users can switch to Peach when its price is better. If Uniswap has no route or fails, Peach is offered, so users can swap supported assets without leaving the application.
+Settle Exchange includes a working DEX swap interface on **Arc Mainnet**, that quotes both Uniswap V3 and the Peach aggregator. Uniswap is the default because it uses less network gas, and users can switch to Peach when its price is better. If Uniswap has no route or fails, Peach is offered, so users can swap supported assets without leaving the application. Prices update live as users type and refresh every few seconds, with the estimated network fee shown for each route.
 
 ### Bridge
 

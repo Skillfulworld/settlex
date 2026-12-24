@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import BridgePanel from '@/components/BridgePanel';
 import PageLayout from '@/components/PageLayout';
 import { ArrowDown, ChevronDown, CheckCircle2, ExternalLink, Copy, AlertCircle, Loader2 } from 'lucide-react';
@@ -17,6 +17,7 @@ import {
 import { arc } from 'viem/chains';
 import { useWallet } from '@/context/WalletContext';
 import { ROUTER_FEE_ABI, encodeFeeSwapCalls } from '@/lib/swapFee';
+import { QUOTE_DEBOUNCE_MS, QUOTE_REFRESH_MS, QUOTE_MAX_AGE_MS, QUOTE_STALE_MS } from '@/lib/liveQuote';
 import { fetchGasEstimate, feesFromGwei, fmtFee, FALLBACK_GWEI, type GasEstimate } from '@/lib/gasEstimate';
 import { PEACH_ROUTER_V2, PEACH_MIN_SECS_LEFT, assertPeachTx, peachSecsLeft, type PeachQuote } from '@/lib/peach';
 import { ATTRIBUTION_SUFFIX } from '@/lib/attribution';
@@ -141,6 +142,18 @@ export default function SwapPage() {
   const [peach,    setPeach]    = useState<PeachQuote | null>(null);
   const [route,    setRoute]    = useState<'uniswap' | 'peach'>('uniswap');
   const [gas,      setGas]      = useState<GasEstimate | null>(null);
+  // Live quoting
+  const [quoteAt,    setQuoteAt]    = useState<number | null>(null);   // when the quote on screen was fetched
+  const [pending,    setPending]    = useState(false);                  // typed, waiting for the first price
+  const [liveErr,    setLiveErr]    = useState(false);                  // the last background refresh failed
+  const [quoteFailed, setQuoteFailed] = useState(false);               // the first quote failed (show Retry)
+  const [delta,      setDelta]      = useState<'up' | 'down' | null>(null);
+  const [nowTick,    setNowTick]    = useState(() => Date.now());      // ticks each second while a quote is showing
+  const userRoute = useRef<'uniswap' | 'peach' | null>(null);         // the route the user picked by hand
+  const reqId     = useRef(0);                                         // newest request wins
+  const abortRef  = useRef<AbortController | null>(null);
+  const stepRef   = useRef<Step>('idle');
+  const prevNet   = useRef<bigint | null>(null);
   const [notice,   setNotice]   = useState<string | null>(null);
   const [txHash,   setTxHash]   = useState<string | null>(null);
   const [errMsg,   setErrMsg]   = useState<string | null>(null);
@@ -148,12 +161,15 @@ export default function SwapPage() {
   const [balanceIn, setBalanceIn] = useState<string | null>(null);
   const [balanceInRaw, setBalanceInRaw] = useState<bigint | null>(null);
 
-  const clearQuotes = () => { setQuote(null); setPeach(null); setNotice(null); };
+  const clearQuotes = () => { setQuote(null); setPeach(null); setNotice(null); setQuoteAt(null); setLiveErr(false); setQuoteFailed(false); setDelta(null); prevNet.current = null; };
 
   const tokenInMeta  = TOKEN_LIST.find(t => t.symbol === tokenIn)!;
   const tokenOutMeta = TOKEN_LIST.find(t => t.symbol === tokenOut)!;
   const isOnArc = chainId && (chainId.toLowerCase() === '0x13b2' || chainId === '5042');
   const fees = gas ?? feesFromGwei(FALLBACK_GWEI, false);
+  stepRef.current = step;
+  const ageSec = quoteAt ? Math.max(0, Math.floor((nowTick - quoteAt) / 1000)) : 0;
+  const stale = quoteAt !== null && nowTick - quoteAt > QUOTE_STALE_MS;   // a quote that couldn't be refreshed for 30s is not safe to use
   const busy = step === 'quoting' || step === 'approving' || step === 'swapping';
 
   // The route the user is looking at (Peach if chosen and available, otherwise Uniswap)
@@ -203,44 +219,97 @@ export default function SwapPage() {
   const handleFlip = () => {
     setTokenIn(tokenOut);
     setTokenOut(tokenIn);
+    userRoute.current = null;
     clearQuotes();
     if (step === 'quoted') setStep('idle');
   };
 
   const handleReset = () => {
-    setStep('idle'); clearQuotes(); setTxHash(null);
+    setStep('idle'); clearQuotes(); setTxHash(null); userRoute.current = null;
     setErrMsg(null); setAmountIn('');
   };
 
-  // ── Get Quote ───────────────────────────────────────────────────────────────
-  const handleGetQuote = async () => {
-    if (!walletAddress || !amountIn || parseFloat(amountIn) <= 0) return;
-    setStep('quoting'); setErrMsg(null); clearQuotes();
+  // ── Live quote ──────────────────────────────────────────────────────────────
+  // `silent` = a background refresh: keep what's on screen, update it in place, never blank the screen.
+  const fetchQuote = useCallback(async (silent = false): Promise<boolean> => {
+    if (!walletAddress || !amountIn || parseFloat(amountIn) <= 0 || tokenIn === tokenOut) return false;
+    abortRef.current?.abort();
+    const ctrl = new AbortController(); abortRef.current = ctrl;
+    const id = ++reqId.current;
+    if (!silent) { setStep('quoting'); setErrMsg(null); setQuoteFailed(false); clearQuotes(); }
     try {
       const body = JSON.stringify({ fromToken: tokenIn, toToken: tokenOut, amount: amountIn, userAddress: walletAddress });
-      const post = (url: string) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+      const post = (url: string) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, signal: ctrl.signal });
       // Ask both routes at once. Peach is optional: if it fails, Uniswap works exactly as before.
       const [uniRes, peachRes] = await Promise.allSettled([
         post('/api/swap/quote').then(async r => ({ ok: r.ok, status: r.status, data: await r.json() })),
         post('/api/swap/peach').then(r => r.json()),
       ]);
+      // A newer request, or a swap already under way, makes this answer irrelevant.
+      if (id !== reqId.current || ctrl.signal.aborted) return false;
+      if (stepRef.current === 'approving' || stepRef.current === 'swapping' || stepRef.current === 'success') return false;
       const uni = uniRes.status === 'fulfilled' && uniRes.value.ok ? (uniRes.value.data as Quote) : null;
       const pq = peachRes.status === 'fulfilled' && peachRes.value?.available ? (peachRes.value.quote as PeachQuote) : null;
 
       if (!uni && !pq) {
+        if (silent) { setLiveErr(true); return false; }            // keep the last good quote on screen
         const msg = uniRes.status === 'fulfilled'
           ? (uniRes.value.data?.error ?? `Quote failed (${uniRes.value.status}).`)
           : 'Network error. Please try again.';
-        setErrMsg(msg); setStep('error'); return;
+        setErrMsg(msg); setQuoteFailed(true); setStep('error'); setPending(false); return false;
       }
-      setQuote(uni); setPeach(pq);
+      // How did the price move since the last refresh? (for the little arrow)
+      const nextNet = (route === 'peach' && pq ? BigInt(pq.netOut) : uni ? BigInt(uni.netAmountOut) : BigInt(pq!.netOut));
+      if (silent && prevNet.current !== null && nextNet !== prevNet.current) {
+        setDelta(nextNet > prevNet.current ? 'up' : 'down');
+        setTimeout(() => setDelta(null), 4000);
+      }
+      prevNet.current = nextNet;
+
+      setQuote(uni); setPeach(pq); setQuoteAt(Date.now()); setLiveErr(false); setPending(false);
       void fetchGasEstimate().then(setGas);
-      // Uniswap first (it uses far less network gas). Peach is the default only if Uniswap has no route.
-      setRoute(uni ? 'uniswap' : 'peach');
+      // Uniswap first (it uses far less network gas). Keep the route the user picked by hand if it still has a quote.
+      const want = userRoute.current ?? 'uniswap';
+      const next: 'uniswap' | 'peach' = want === 'peach' && pq ? 'peach' : uni ? 'uniswap' : 'peach';
+      setRoute(next);
       if (!uni && pq) setNotice('Uniswap has no route for this swap, so Peach is selected.');
-      setStep('quoted');
-    } catch { setErrMsg('Network error. Please try again.'); setStep('error'); }
-  };
+      else if (silent && want === 'peach' && !pq) setNotice('The Peach route is no longer available, so Uniswap is selected.');
+      if (!silent || stepRef.current === 'quoting') setStep('quoted');
+      return true;
+    } catch (e) {
+      if ((e as Error)?.name === 'AbortError' || id !== reqId.current) return false;
+      if (silent) { setLiveErr(true); return false; }
+      setErrMsg('Network error. Please try again.'); setQuoteFailed(true); setStep('error'); setPending(false);
+      return false;
+    }
+  }, [walletAddress, amountIn, tokenIn, tokenOut, route]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Quote as you type: ~0.6s after the last change (amount, token or wallet)
+  useEffect(() => {
+    const valid = isConnected && !!walletAddress && !!amountIn && parseFloat(amountIn) > 0 && tokenIn !== tokenOut;
+    if (!valid) { setPending(false); abortRef.current?.abort(); return; }
+    if (stepRef.current === 'approving' || stepRef.current === 'swapping' || stepRef.current === 'success') return;
+    setPending(true);
+    const t = setTimeout(() => { void fetchQuote(false); }, QUOTE_DEBOUNCE_MS);
+    return () => clearTimeout(t);
+  }, [amountIn, tokenIn, tokenOut, walletAddress, isConnected]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Keep the price fresh: every 12s while the tab is visible and nothing is in progress
+  useEffect(() => {
+    if (step !== 'quoted') return;
+    const tick = () => { if (!document.hidden && stepRef.current === 'quoted') void fetchQuote(true); };
+    const iv = setInterval(tick, QUOTE_REFRESH_MS);
+    const onVis = () => { if (!document.hidden && quoteAt && Date.now() - quoteAt > QUOTE_REFRESH_MS) tick(); };
+    document.addEventListener('visibilitychange', onVis);
+    return () => { clearInterval(iv); document.removeEventListener('visibilitychange', onVis); };
+  }, [step, fetchQuote, quoteAt]);
+
+  // One-second clock for "Updated 4s ago" (only while a quote is showing)
+  useEffect(() => {
+    if (!quoteAt) return;
+    const iv = setInterval(() => setNowTick(Date.now()), 1000);
+    return () => clearInterval(iv);
+  }, [quoteAt]);
 
   // Re-ask Peach when its prepared transaction is about to expire; the user must confirm the new numbers.
   const refreshPeach = async () => {
@@ -254,6 +323,7 @@ export default function SwapPage() {
       const data = await res.json();
       if (data?.available) {
         setPeach(data.quote as PeachQuote);
+        setQuoteAt(Date.now());
         setNotice('Peach prices were refreshed. Review the new amounts, then confirm again.');
       } else {
         setPeach(null);
@@ -316,6 +386,12 @@ export default function SwapPage() {
 
   // ── Execute Swap ────────────────────────────────────────────────────────────
   const handleSwap = async () => {
+    // Never swap on an old price: if what's on screen is more than 20s old, refresh it and ask for one more tap.
+    if (quoteAt && Date.now() - quoteAt > QUOTE_MAX_AGE_MS) {
+      const ok = await fetchQuote(true);
+      if (ok) setNotice('Prices were refreshed. Check the amounts, then tap Swap again.');
+      return;
+    }
     if (route === 'peach' && peach) { await handlePeachSwap(); return; }
     if (!quote || !walletProvider?.request || !walletAddress) return;
     setErrMsg(null); setNotice(null);
@@ -439,6 +515,7 @@ export default function SwapPage() {
   const fallbackToPeach = (raw: string): boolean => {
     const rejected = /user rejected|rejected the request|denied/i.test(raw);
     if (rejected || route !== 'uniswap' || !peach || peachSecsLeft(peach) < PEACH_MIN_SECS_LEFT) return false;
+    userRoute.current = 'peach';
     setRoute('peach');
     setErrMsg(null);
     setNotice('The Uniswap swap did not go through. Peach is selected now. Review it and confirm if you want to try it.');
@@ -573,7 +650,7 @@ export default function SwapPage() {
                 className="w-full bg-transparent text-2xl font-bold tabular-nums text-[#111827] outline-none placeholder:text-[#D1D5DB] disabled:opacity-50"
                 style={{ letterSpacing: '-0.02em' }}
               />
-              <TokenDropdown value={tokenIn} onChange={v => { setTokenIn(v); clearQuotes(); setStep('idle'); }} exclude={tokenOut} disabled={busy} />
+              <TokenDropdown value={tokenIn} onChange={v => { setTokenIn(v); userRoute.current = null; clearQuotes(); setStep('idle'); }} exclude={tokenOut} disabled={busy} />
             </div>
 
             {/* Flip arrow — overlaps the gap between the two boxes to save height */}
@@ -591,9 +668,14 @@ export default function SwapPage() {
             <div className="space-y-1">
               <span className="text-sm font-medium text-[#5A6178]">You Receive</span>
               <div className="text-2xl font-bold tabular-nums text-[#111827]" style={{ letterSpacing: '-0.02em' }}>
-                {sel ? fmt(sel.net, sel.decimals) : '0.00'}
+                {sel ? fmt(sel.net, sel.decimals) : (pending || step === 'quoting') ? '…' : '0.00'}
+                {delta && (
+                  <span className={`ml-1.5 align-middle text-xs font-semibold ${delta === 'up' ? 'text-green-600' : 'text-red-500'}`} title="Price moved since the last update" aria-label={delta === 'up' ? 'Price improved' : 'Price dropped'}>
+                    {delta === 'up' ? '▲' : '▼'}
+                  </span>
+                )}
               </div>
-              <TokenDropdown value={tokenOut} onChange={v => { setTokenOut(v); clearQuotes(); setStep('idle'); }} exclude={tokenIn} disabled={busy} />
+              <TokenDropdown value={tokenOut} onChange={v => { setTokenOut(v); userRoute.current = null; clearQuotes(); setStep('idle'); }} exclude={tokenIn} disabled={busy} />
             </div>
 
             {/* Quote details */}
@@ -609,7 +691,7 @@ export default function SwapPage() {
                         key={r.key}
                         type="button"
                         disabled={busy}
-                        onClick={() => { setRoute(r.key); setNotice(null); }}
+                        onClick={() => { userRoute.current = r.key; setRoute(r.key); setNotice(null); }}
                         className={`rounded-lg border px-2 py-1 text-left leading-tight transition-colors disabled:opacity-60 ${
                           route === r.key
                             ? r.key === 'peach'
@@ -666,7 +748,7 @@ export default function SwapPage() {
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <div className="flex-1">
               <p>{errMsg}</p>
-              <button onClick={handleReset} className="mt-1 font-semibold underline">Try again</button>
+              <button onClick={quoteFailed ? () => void fetchQuote(false) : handleReset} className="mt-1 font-semibold underline">{quoteFailed ? 'Retry' : 'Try again'}</button>
             </div>
           </div>
         )}
@@ -696,27 +778,34 @@ export default function SwapPage() {
               </button>
             ) : !sel ? (
               <button
-                onClick={handleGetQuote}
-                disabled={!amountIn || parseFloat(amountIn) <= 0 || tokenIn === tokenOut || step === 'quoting'}
+                disabled
                 className="flex w-full items-center justify-center gap-2 rounded-3xl bg-[#6D5DF6] py-4 text-base font-semibold text-white shadow-sm disabled:opacity-40"
               >
-                {step === 'quoting' ? <><Loader2 className="h-4 w-4 animate-spin" /> Getting quote…</> : 'Get Quote'}
+                {pending || step === 'quoting'
+                  ? <><Loader2 className="h-4 w-4 animate-spin" /> Getting price…</>
+                  : tokenIn === tokenOut ? 'Choose two different tokens' : 'Enter an amount'}
               </button>
             ) : (
               <>
                 <button
                   onClick={handleSwap}
-                  disabled={busy}
+                  disabled={busy || stale}
                   className="flex w-full items-center justify-center gap-2 rounded-3xl bg-[#6D5DF6] py-4 text-base font-semibold text-white shadow-sm disabled:opacity-40"
                 >
                   {step === 'approving' ? <><Loader2 className="h-4 w-4 animate-spin" /> Approving…</>
                    : step === 'swapping' ? <><Loader2 className="h-4 w-4 animate-spin" /> Swapping…</>
+                   : stale ? <><Loader2 className="h-4 w-4 animate-spin" /> Refreshing price…</>
                    : `Swap ${amountIn} ${tokenIn} → ${tokenOut}${route === 'peach' && peach ? ' · Peach' : ''}`}
                 </button>
                 {!busy && (
-                  <button onClick={() => { clearQuotes(); setStep('idle'); }} className="w-full text-center text-sm text-[#5A6178] underline">
-                    Edit / get new quote
-                  </button>
+                  <div className="flex items-center justify-center gap-2 text-[11px] text-[#8A90A8]" role="status" aria-live="off">
+                    <span>
+                      {liveErr ? "Couldn't refresh the price. Retrying…" : `Price updated ${ageSec}s ago`}
+                    </span>
+                    <button type="button" onClick={() => void fetchQuote(true)} className="font-medium text-[#6D5DF6] underline-offset-2 hover:underline">
+                      Refresh
+                    </button>
+                  </div>
                 )}
               </>
             )}
