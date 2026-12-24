@@ -13,7 +13,7 @@ WHAT SETTLEX IS
 WHAT YOU CAN DO IN THE APP
 - Contacts: a crypto address book. Each contact can hold several wallet addresses (different wallet providers and networks). Contacts sync across devices once the user signs in.
 - Send USDC: pay a saved contact directly. The recipient does not need a SettleX account.
-- Swap: swap supported tokens (USDC, EURC, cirBTC) on Arc Mainnet. SettleX compares Uniswap V3 and the Peach aggregator and pre-selects the better quote.
+- Swap: swap supported tokens (USDC, EURC, cirBTC) on Arc Mainnet. SettleX quotes Uniswap V3 and the Peach aggregator. Uniswap V3 is the default because it uses less network gas; users can switch to Peach when it pays more, and Peach is offered if Uniswap has no route or fails.
 - Bridge: move USDC between Arc, Ethereum, Base, Arbitrum, Optimism, Polygon and Avalanche using Circle's CCTP.
 - Activity: a readable history of the user's sends, receives, swaps, bridges and points.
 - Points: an onchain points system (a SettleX smart contract on Arc Mainnet) with daily check-ins, streaks, tasks and referrals. A check-in costs a 0.01 USDC fee plus network gas. Contract: 0x11207436A901ADFaFD9387A724810070baAF2C72.

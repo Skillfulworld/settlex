@@ -30,7 +30,7 @@ The recipient does not need a Settle Exchange account to receive funds. Settle E
 
 ### Swap
 
-Settle Exchange includes a working DEX swap interface on **Arc Mainnet**, that compares quotes from Uniswap V3 and the Peach aggregator and shows the better price after fees, so users can swap supported assets without leaving the application.
+Settle Exchange includes a working DEX swap interface on **Arc Mainnet**, that quotes both Uniswap V3 and the Peach aggregator. Uniswap is the default because it uses less network gas, and users can switch to Peach when its price is better. If Uniswap has no route or fails, Peach is offered, so users can swap supported assets without leaving the application.
 
 ### Bridge
 
@@ -87,7 +87,7 @@ Settle Exchange currently has working:
 
 * Contact-based USDC payments
 * Arc Mainnet transactions
-* Swaps on Arc Mainnet (Uniswap V3 and Peach, best price shown)
+* Swaps on Arc Mainnet (Uniswap V3 by default, Peach as an option or fallback)
 * CCTP V2 USDC bridging (7 supported chains)
 * Wallet connection (MetaMask and EVM wallets)
 * On-chain activity tracking

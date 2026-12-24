@@ -80,6 +80,7 @@ export async function fetchSwapCard(
   input: { fromToken: SwapToken; toToken: SwapToken; amount: string; userAddress: string },
   doFetch: Fetch = fetch,
   now: number = Date.now(),
+  prefer?: SwapRouteKind,
 ): Promise<SwapQuoteResult> {
   const body = JSON.stringify({ fromToken: input.fromToken, toToken: input.toToken, amount: input.amount, userAddress: input.userAddress });
   const post = (url: string) => doFetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
@@ -98,16 +99,11 @@ export async function fetchSwapCard(
   }
 
   const outDecimals = SWAP_TOKENS[input.toToken];
-  const uniNet = uni ? BigInt(uni.netAmountOut) : null;
-  const peachNet = peach ? BigInt(peach.netOut) : null;
-  const useRoute: SwapRouteKind = peachNet !== null && (uniNet === null || peachNet > uniNet) ? 'peach' : 'uniswap';
-
-  const chosen =
-    useRoute === 'peach'
-      ? { net: peach!.netOut, fee: peach!.feeAmount, bips: peach!.feeBips, min: peach!.minNetOut }
-      : { net: uni!.netAmountOut, fee: uni!.platformFeeAmount, bips: uni!.platformFeeBips, min: uni!.minNetAmountOut };
-  const otherRoute: SwapRouteKind = useRoute === 'peach' ? 'uniswap' : 'peach';
-  const otherNet = useRoute === 'peach' ? uni?.netAmountOut : peach?.netOut;
+  // Uniswap first: it uses far less network gas. Peach is the default only when Uniswap has no route,
+  // or when the caller (a refresh) asks to keep the route the user already picked.
+  const useRoute: SwapRouteKind =
+    prefer === 'peach' && peach ? 'peach' : prefer === 'uniswap' && uni ? 'uniswap' : uni ? 'uniswap' : 'peach';
+  const view = routeView(useRoute, uni, peach, outDecimals);
 
   return {
     ok: true,
@@ -116,12 +112,7 @@ export async function fetchSwapCard(
       fromToken: input.fromToken,
       toToken: input.toToken,
       amountIn: input.amount,
-      route: useRoute,
-      netOut: fmtUnits(chosen.net, outDecimals),
-      feeAmount: fmtUnits(chosen.fee, outDecimals),
-      feeBips: Number(chosen.bips) || 0,
-      minNetOut: fmtUnits(chosen.min, outDecimals),
-      ...(otherNet ? { other: { route: otherRoute, netOut: fmtUnits(otherNet, outDecimals) } } : {}),
+      ...view,
       uniswap: uni,
       peach,
       status: 'review',
@@ -129,4 +120,31 @@ export async function fetchSwapCard(
       expiresAt: now + SWAP_CARD_TTL_MS,
     },
   };
+}
+
+
+/** The display fields for one route (and the other route, for the comparison). */
+function routeView(route: SwapRouteKind, uni: UniswapQuote | null, peach: PeachQuote | null, outDecimals: number) {
+  const chosen =
+    route === 'peach'
+      ? { net: peach!.netOut, fee: peach!.feeAmount, bips: peach!.feeBips, min: peach!.minNetOut }
+      : { net: uni!.netAmountOut, fee: uni!.platformFeeAmount, bips: uni!.platformFeeBips, min: uni!.minNetAmountOut };
+  const otherRoute: SwapRouteKind = route === 'peach' ? 'uniswap' : 'peach';
+  const otherNet = route === 'peach' ? uni?.netAmountOut : peach?.netOut;
+  return {
+    route,
+    netOut: fmtUnits(chosen.net, outDecimals),
+    feeAmount: fmtUnits(chosen.fee, outDecimals),
+    feeBips: Number(chosen.bips) || 0,
+    minNetOut: fmtUnits(chosen.min, outDecimals),
+    other: otherNet ? { route: otherRoute, netOut: fmtUnits(otherNet, outDecimals) } : undefined,
+  };
+}
+
+/** Switch a card to the other route (only when that route has a quote). */
+export function selectSwapRoute(card: SwapCardData, route: SwapRouteKind): Partial<SwapCardData> | null {
+  if (route === card.route) return null;
+  if (route === 'uniswap' && !card.uniswap) return null;
+  if (route === 'peach' && !card.peach) return null;
+  return routeView(route, card.uniswap, card.peach, SWAP_TOKENS[card.toToken]);
 }

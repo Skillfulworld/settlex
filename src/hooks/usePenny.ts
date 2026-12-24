@@ -14,7 +14,8 @@ import type { SendAction } from '@/lib/penny/sendAction';
 import { executeSend, isUserRejection } from '@/lib/penny/exec/send';
 import { executeSwap } from '@/lib/penny/exec/swap';
 import { executeBridge } from '@/lib/penny/exec/bridge';
-import { fetchSwapCard, amountFromPercent, SWAP_CARD_TTL_MS, type SwapCardData } from '@/lib/penny/swapQuote';
+import { fetchSwapCard, selectSwapRoute, amountFromPercent, SWAP_CARD_TTL_MS, type SwapCardData, type SwapRouteKind } from '@/lib/penny/swapQuote';
+import { peachSecsLeft, PEACH_MIN_SECS_LEFT } from '@/lib/peach';
 import { buildBridgeCard, friendlyBridgeError, BRIDGE_CHAIN_INFO, type BridgeCardData } from '@/lib/penny/bridgeCard';
 import { SWAP_TOKENS, type SwapAction, type BridgeAction, type ContactLookupAction } from '@/lib/penny/tradeActions';
 import {
@@ -354,7 +355,7 @@ export function usePenny(mode: PennyMode = 'app') {
     const card = getSwap(id);
     if (!card || !walletAddress) return;
     updateSwap(id, { status: 'refreshing', error: undefined, notice: undefined });
-    const res = await fetchSwapCard({ fromToken: card.fromToken, toToken: card.toToken, amount: card.amountIn, userAddress: walletAddress });
+    const res = await fetchSwapCard({ fromToken: card.fromToken, toToken: card.toToken, amount: card.amountIn, userAddress: walletAddress }, undefined, undefined, card.route);
     if (!res.ok) { updateSwap(id, { status: 'error', error: res.error }); return; }
     updateSwap(id, { ...res.card, ...(notice ? { notice } : {}) });
   }, [walletAddress, updateSwap]);
@@ -392,12 +393,29 @@ export function usePenny(mode: PennyMode = 'app') {
       } else {
         const friendly = (err as { friendly?: boolean }).friendly;
         const detail = (err as Error)?.message ?? '';
-        updateSwap(id, { status: 'error', error: friendly ? detail : `The swap didn't go through. ${detail.slice(0, 140)}`.trim() });
+        // Uniswap had a problem: offer Peach (never send it automatically, the user reviews and confirms)
+        const toPeach = card.route === 'uniswap' && card.peach && !friendly && peachSecsLeft(card.peach) >= PEACH_MIN_SECS_LEFT
+          ? selectSwapRoute(card, 'peach') : null;
+        if (toPeach) {
+          updateSwap(id, {
+            ...toPeach, status: 'review', error: undefined,
+            notice: "The Uniswap swap didn't go through. Peach is selected now. Review it and confirm if you want to try it.",
+          });
+        } else {
+          updateSwap(id, { status: 'error', error: friendly ? detail : `The swap didn't go through. ${detail.slice(0, 140)}`.trim() });
+        }
       }
     } finally {
       sendingRef.current = false;
     }
   }, [walletProvider, walletAddress, ensureArc, refreshSwap, updateSwap, say]);
+
+  const switchSwapRoute = useCallback((id: string, route: SwapRouteKind) => {
+    const card = getSwap(id);
+    if (!card || card.status !== 'review') return;
+    const next = selectSwapRoute(card, route);
+    if (next) updateSwap(id, { ...next, notice: undefined });
+  }, [updateSwap]);
 
   const retrySwap = useCallback((id: string) => { void refreshSwap(id); }, [refreshSwap]);
 
@@ -501,6 +519,7 @@ export function usePenny(mode: PennyMode = 'app') {
     cancelSwap,
     retrySwap,
     refreshSwap,
+    switchSwapRoute,
     confirmBridge,
     cancelBridge,
     retryBridge,

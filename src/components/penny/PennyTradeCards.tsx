@@ -41,14 +41,30 @@ export const ErrorBox = ({ text }: { text: string }) => (
   </p>
 );
 
+/** One honest line about what switching to the other route would change. */
+function switchHint(card: SwapCardData): string {
+  if (!card.other) return '';
+  const diff = Number(card.other.netOut) - Number(card.netOut);
+  const amount = `${Math.abs(diff).toFixed(Math.abs(diff) < 1 ? 4 : 2)} ${card.toToken}`;
+  if (card.other.route === 'peach') {
+    return diff > 0
+      ? `You'd get about ${amount} more, but the network fee is higher (about 0.01 USDC).`
+      : `Peach isn't better on price here, and its network fee is higher.`;
+  }
+  return diff < 0
+    ? `Lower network fee (about 0.004 USDC), but you'd get about ${amount} less.`
+    : `Lower network fee (about 0.004 USDC)${diff > 0 ? ` and about ${amount} more` : ''}.`;
+}
+
 /** A swap Penny prepared with a live quote. Nothing moves until the user confirms here AND in their wallet. */
 export function SwapCard({
-  card, onConfirm, onCancel, onRefresh,
+  card, onConfirm, onCancel, onRefresh, onSwitchRoute,
 }: {
   card: SwapCardData;
   onConfirm: () => void;
   onCancel: () => void;
   onRefresh: () => void;
+  onSwitchRoute?: (route: 'uniswap' | 'peach') => void;
 }) {
   const expired = card.status === 'review' && Date.now() > card.expiresAt;
   const busy = card.status === 'approving' || card.status === 'swapping';
@@ -75,6 +91,7 @@ export function SwapCard({
 
       <dl className="mt-3 space-y-1.5 text-[13px]">
         <Row label="Route">{ROUTE_LABEL[card.route]}</Row>
+        <Row label="Network fee (typical)">{card.route === 'peach' ? 'about 0.01 USDC' : 'about 0.004 USDC'}</Row>
         {card.other && <Row label="Other route">{ROUTE_LABEL[card.other.route]} · {card.other.netOut} {card.toToken}</Row>}
         <Row label={`Platform fee (${pct(card.feeBips)})`}>{card.feeAmount} {card.toToken}</Row>
         <Row label="Minimum you get">{card.minNetOut} {card.toToken}</Row>
@@ -92,6 +109,16 @@ export function SwapCard({
           <p className="mt-3 text-[12px] leading-snug text-[#5A6178]">
             Prices can move, so this quote is only good for a couple of minutes. Your wallet will ask you to confirm up to 2 transactions: approving {card.fromToken} (only if needed), then the swap. The network fee is paid in USDC.
           </p>
+          {card.other && onSwitchRoute && (
+            <button
+              type="button"
+              onClick={() => onSwitchRoute(card.other!.route)}
+              className="mt-2.5 w-full rounded-lg border border-[#E7E5F6] bg-[#F6F5FF] px-2.5 py-2 text-left text-[12px] leading-snug text-[#4F46E5] hover:bg-[#EEF0FF]"
+            >
+              <span className="font-semibold">Use {ROUTE_LABEL[card.other.route]} instead</span>
+              <span className="block text-[#5A6178]">{switchHint(card)}</span>
+            </button>
+          )}
           <Actions onCancel={onCancel} onConfirm={onConfirm} />
         </>
       )}

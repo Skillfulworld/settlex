@@ -129,6 +129,7 @@ export function PennyPanel({ onClose, penny }: { onClose: () => void; penny: Pen
                 onConfirm={() => void penny.confirmSwap(m.id)}
                 onCancel={() => penny.cancelSwap(m.id)}
                 onRefresh={() => void penny.refreshSwap(m.id)}
+                onSwitchRoute={(r) => penny.switchSwapRoute(m.id, r)}
               />
             ) : m.bridgeCard ? (
               <BridgeCard

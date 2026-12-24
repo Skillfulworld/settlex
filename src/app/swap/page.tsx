@@ -231,7 +231,9 @@ export default function SwapPage() {
         setErrMsg(msg); setStep('error'); return;
       }
       setQuote(uni); setPeach(pq);
-      setRoute(pq && (!uni || BigInt(pq.netOut) > BigInt(uni.netAmountOut)) ? 'peach' : 'uniswap');
+      // Uniswap first (it uses far less network gas). Peach is the default only if Uniswap has no route.
+      setRoute(uni ? 'uniswap' : 'peach');
+      if (!uni && pq) setNotice('Uniswap has no route for this swap, so Peach is selected.');
       setStep('quoted');
     } catch { setErrMsg('Network error. Please try again.'); setStep('error'); }
   };
@@ -337,7 +339,7 @@ export default function SwapPage() {
         }),
       });
       const env = await execRes.json();
-      if (!execRes.ok) { setErrMsg(env.error ?? `Execute failed (${execRes.status}).`); setStep('error'); return; }
+      if (!execRes.ok) { if (fallbackToPeach(env.error ?? 'execute failed')) return; setErrMsg(env.error ?? `Execute failed (${execRes.status}).`); setStep('error'); return; }
 
       const account = walletAddress as Hex;
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -419,6 +421,7 @@ export default function SwapPage() {
       setStep('success');
     } catch (err: unknown) {
       const msg = (err as Error)?.message ?? 'Swap failed.';
+      if (fallbackToPeach(msg)) return;
       setErrMsg(
         msg.includes('User rejected') || msg.includes('user rejected')
           ? 'Transaction rejected in wallet.'
@@ -426,6 +429,17 @@ export default function SwapPage() {
       );
       setStep('error');
     }
+  };
+
+  // If Uniswap fails (not a wallet rejection) and a fresh Peach route exists, switch to it and ask again.
+  const fallbackToPeach = (raw: string): boolean => {
+    const rejected = /user rejected|rejected the request|denied/i.test(raw);
+    if (rejected || route !== 'uniswap' || !peach || peachSecsLeft(peach) < PEACH_MIN_SECS_LEFT) return false;
+    setRoute('peach');
+    setErrMsg(null);
+    setNotice('The Uniswap swap did not go through. Peach is selected now. Review it and confirm if you want to try it.');
+    setStep('quoted');
+    return true;
   };
 
   // ── Render ──────────────────────────────────────────────────────────────────
@@ -602,12 +616,19 @@ export default function SwapPage() {
                       >
                         <span className="flex items-center justify-between gap-1">
                           <span className="font-semibold text-[#111827]">{r.label}</span>
-                          {bestRoute === r.key && <span className="font-semibold text-green-600">Best</span>}
+                          {r.key === 'peach'
+                            ? bestRoute === 'peach' && <span className="font-semibold text-green-600">Best price</span>
+                            : <span className="font-semibold text-[#6D5DF6]">Low gas</span>}
                         </span>
                         <span className="block font-semibold tabular-nums text-[#111827]">{fmt(r.net, tokenOutMeta.decimals)} {tokenOut}</span>
                       </button>
                     ))}
                   </div>
+                )}
+                {quote && peach && route === 'peach' && (
+                  <p className="text-[#B45309]">
+                    Peach uses more network gas (about 0.01 USDC, against about 0.004 on Uniswap).
+                  </p>
                 )}
                 {sel.feeBips > 0 && (
                   <div className="flex justify-between gap-3">
