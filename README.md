@@ -48,6 +48,8 @@ The points system supports:
 * Verifiable, wallet-tied point balances stored permanently on Arc
 * Future tasks and activity-based rewards
 
+Daily tasks (saving a new contact, swapping, sending USDC) complete by themselves, and a small banner tells users when points are ready to claim on the Points page. Swaps and sends are checked against verified on-chain activity before any points are issued.
+
 Points are tied to a wallet address. When a user reconnects their wallet, their full points history reappears automatically.
 
 ### Penny, your payment assistant

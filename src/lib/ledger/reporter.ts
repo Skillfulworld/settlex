@@ -12,6 +12,7 @@
  *  - Every reporting step is fire-and-forget and swallows its own errors, so a failure here can
  *    never affect a payment.
  */
+import { ACTIVITY_EVENT } from '@/lib/taskProgress';
 
 type Provider = { request: (args: { method: string; params?: unknown }) => Promise<unknown> } & Record<string, unknown>;
 
@@ -42,7 +43,15 @@ async function postReport(hash: string): Promise<'done' | 'retry'> {
       body: JSON.stringify({ txHash: hash }),
       cache: 'no-store',
     });
-    return res.status === 202 ? 'retry' : 'done';
+    if (res.status === 202) return 'retry';
+    // Tell the rest of the app what the server verified (e.g. a swap), so tasks can complete by themselves.
+    try {
+      const j = (await res.json()) as { recorded?: boolean; kind?: string };
+      if (j?.recorded && j.kind && typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent(ACTIVITY_EVENT, { detail: { kind: j.kind, hash } }));
+      }
+    } catch { /* the response body is optional */ }
+    return 'done';
   } catch {
     return 'retry';
   }

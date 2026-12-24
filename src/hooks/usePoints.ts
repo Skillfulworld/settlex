@@ -256,6 +256,20 @@ export function usePoints() {
     }
   }, [walletAddress]);
 
+  /** After a transaction, keep re-reading until the higher total appears (a node can briefly return the old value). */
+  const refreshAfterGain = useCallback(async (before: number) => {
+    if (!walletAddress) return;
+    for (let i = 0; i < 6; i++) {
+      try {
+        const rec = await readUserRecord(walletAddress);
+        setRecord(rec);
+        if (rec.totalPoints > before) break;
+      } catch { /* try again */ }
+      await new Promise(r => setTimeout(r, 700));
+    }
+    await refresh();
+  }, [walletAddress, refresh]);
+
   useEffect(() => {
     if (isConnected && walletAddress) {
       refresh();
@@ -272,6 +286,7 @@ export function usePoints() {
    * 3. Refresh on-chain state.
    */
   const doCheckIn = useCallback(async () => {
+    const totalBefore = record?.totalPoints ?? 0;
     if (!walletAddress || !walletProvider || !canCheckInNow) return;
 
     setCheckInStatus('loading');
@@ -334,8 +349,8 @@ export function usePoints() {
       setLastTxHash(txHash);
       setCheckInStatus('success');
 
-      // Step 3 — Refresh state
-      await refresh();
+      // Step 3 — Refresh state (until the new total shows)
+      await refreshAfterGain(totalBefore);
 
       // Reset status after 4 seconds
       setTimeout(() => setCheckInStatus('idle'), 4000);
@@ -358,6 +373,7 @@ export function usePoints() {
   /** Claim points for Add a Contact (trust-based, once/day) */
   const doClaimContactTask = useCallback(async (): Promise<boolean> => {
     if (!walletAddress || !walletProvider) return false;
+    const totalBefore = record?.totalPoints ?? 0;
     const key = 'TASK_CONTACT';
     setTaskStatus(s => ({ ...s, [key]: 'loading' }));
     setTaskError(s => ({ ...s, [key]: '' }));
@@ -373,7 +389,7 @@ export function usePoints() {
       }) as string;
       await waitForTx(txHash, walletProvider);
       setTaskStatus(s => ({ ...s, [key]: 'success' }));
-      await refresh();
+      await refreshAfterGain(totalBefore);
       setTimeout(() => setTaskStatus(s => ({ ...s, [key]: 'idle' })), 4000);
       return true;
     } catch (err: unknown) {
@@ -386,11 +402,12 @@ export function usePoints() {
       }
       return false;
     }
-  }, [walletAddress, walletProvider, isOnArcMainnet, switchToArcMainnet, refresh]);
+  }, [walletAddress, walletProvider, isOnArcMainnet, switchToArcMainnet, refresh, refreshAfterGain, record]);
 
   /** Claim swap/send task points via server-signed voucher */
   const doClaimServerTask = useCallback(async (taskId: 'TASK_SWAP' | 'TASK_SEND'): Promise<boolean> => {
     if (!walletAddress || !walletProvider) return false;
+    const totalBefore = record?.totalPoints ?? 0;
     setTaskStatus(s => ({ ...s, [taskId]: 'loading' }));
     setTaskError(s => ({ ...s, [taskId]: '' }));
     try {
@@ -398,11 +415,11 @@ export function usePoints() {
         const r = await switchToArcMainnet();
         if (!r.ok) throw new Error('Switch to Arc Mainnet first');
       }
-      const nonce = await readTaskNonce(walletAddress);
+      const token = typeof window !== 'undefined' ? localStorage.getItem('settlex_session_token') : null;
       const res = await fetch('/api/tasks/claim', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ taskId, walletAddress, nonce: nonce.toString() }),
+        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ taskId }),
       });
       const json = await res.json() as { voucher?: { taskId: string; day: string; nonce: string; sig: string }; error?: string };
       if (!res.ok || !json.voucher) throw new Error(json.error ?? 'Verification failed');
@@ -426,7 +443,7 @@ export function usePoints() {
       }) as string;
       await waitForTx(txHash, walletProvider);
       setTaskStatus(s => ({ ...s, [taskId]: 'success' }));
-      await refresh();
+      await refreshAfterGain(totalBefore);
       setTimeout(() => setTaskStatus(s => ({ ...s, [taskId]: 'idle' })), 4000);
       return true;
     } catch (err: unknown) {
@@ -439,7 +456,7 @@ export function usePoints() {
       }
       return false;
     }
-  }, [walletAddress, walletProvider, isOnArcMainnet, switchToArcMainnet, refresh]);
+  }, [walletAddress, walletProvider, isOnArcMainnet, switchToArcMainnet, refresh, refreshAfterGain, record]);
 
   /** Submit Twitter task for manual review */
   const doClaimTwitterTask = useCallback(async () => {
@@ -465,6 +482,7 @@ export function usePoints() {
 
   /** Claim referral bonus (on-chain, once per wallet) */
   const doClaimReferral = useCallback(async (referrerAddress: string) => {
+    const totalBefore = record?.totalPoints ?? 0;
     if (!walletAddress || !walletProvider) return;
     const key = 'TASK_REFERRAL';
     setTaskStatus(s => ({ ...s, [key]: 'loading' }));
@@ -481,14 +499,14 @@ export function usePoints() {
       }) as string;
       await waitForTx(txHash, walletProvider);
       setTaskStatus(s => ({ ...s, [key]: 'success' }));
-      await refresh();
+      await refreshAfterGain(totalBefore);
       setTimeout(() => setTaskStatus(s => ({ ...s, [key]: 'idle' })), 4000);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Transaction failed';
       setTaskStatus(s => ({ ...s, [key]: 'error' }));
       setTaskError(s => ({ ...s, [key]: msg }));
     }
-  }, [walletAddress, walletProvider, isOnArcMainnet, switchToArcMainnet, refresh]);
+  }, [walletAddress, walletProvider, isOnArcMainnet, switchToArcMainnet, refresh, refreshAfterGain, record]);
 
   // ─── Derived from on-chain record — same shape as old hook so UI components don't change
   const total              = record?.totalPoints ?? 0;
@@ -555,17 +573,27 @@ export function usePoints() {
 
 async function waitForTx(
   txHash: string,
-  provider: { request: (args: { method: string; params?: unknown[] }) => Promise<unknown> },
-  maxWaitMs = 60000,
+  _provider?: unknown, // kept so existing calls don't change; we no longer poll through the wallet
+  maxWaitMs = 90000,
 ): Promise<void> {
   const start = Date.now();
   while (Date.now() - start < maxWaitMs) {
-    const receipt = await provider.request({
-      method: 'eth_getTransactionReceipt',
-      params: [txHash],
-    });
-    if (receipt) return;
-    await new Promise(r => setTimeout(r, 2000));
+    try {
+      const res = await fetch(ARC_RPC, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_getTransactionReceipt', params: [txHash] }),
+      });
+      const json = await res.json() as { result?: { status?: string } | null };
+      if (json.result) {
+        if (json.result.status === '0x1') return;
+        throw new Error('The transaction failed on-chain, so nothing was claimed. Please try again.');
+      }
+    } catch (e) {
+      if (e instanceof Error && e.message.startsWith('The transaction failed')) throw e;
+      // a flaky node or a network blip: just look again
+    }
+    await new Promise(r => setTimeout(r, 1500));
   }
-  throw new Error('Transaction timed out waiting for receipt');
+  throw new Error('Transaction timed out waiting for confirmation');
 }

@@ -2,12 +2,15 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useContacts } from '@/context/ContactContext';
+import { useWallet } from '@/context/WalletContext';
+import { markContactSaved, CONTACT_SAVED_EVENT } from '@/lib/taskProgress';
 import { Button, Input, SectionHeader } from '@/components/ui';
 import { X, UserPlus } from 'lucide-react';
 
 export default function AddContactPage() {
   const router = useRouter();
   const { addContact, addWallet } = useContacts();
+  const { walletAddress: myWallet } = useWallet();
   const [name, setName] = useState('');
   const [notes, setNotes] = useState('');
   const [walletAddress, setWalletAddress] = useState('');
@@ -28,6 +31,8 @@ export default function AddContactPage() {
         name: 'Main',
         isDefault: true,
       });
+      // A first new contact with a wallet address today completes the daily task by itself
+      if (myWallet && markContactSaved(myWallet)) window.dispatchEvent(new CustomEvent(CONTACT_SAVED_EVENT));
     }
     router.push('/contacts');
   };
