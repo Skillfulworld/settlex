@@ -211,25 +211,33 @@ function TxRow({ tx }: { tx: Row }) {
     ? new Date(tx.timestamp * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
     : '—';
 
+  // Swaps have long amounts ("0.47 EURC → 0.50 USDC"). On a phone they would squeeze the title to nothing,
+  // so long amounts sit under the title there and stay on the right once there is room.
+  const longAmount = (tx.amountLabel?.length ?? 0) > 16;
+  const amountColor = tx.amountDir === 'in' ? 'text-green-600' : 'text-[#1C1C1E]';
+
   return (
-    <div className="flex items-center justify-between gap-3 px-4 py-3.5 border-b border-[#F3F2FF] last:border-0">
-      <div className="flex items-center gap-3 min-w-0">
+    <div className="flex items-center justify-between gap-3 border-b border-[#F3F2FF] px-4 py-3.5 last:border-0">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
         <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${cfg.bg} ${cfg.text}`}>
           <Icon className="h-4 w-4" />
         </div>
-        <div className="min-w-0">
-          <p className="text-sm font-semibold text-[#1C1C1E]">
-            {tx.title}
-            {tx.failed && <span className="ml-2 rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-red-600">Failed</span>}
+        <div className="min-w-0 flex-1">
+          <p className="flex min-w-0 items-center gap-2 text-sm font-semibold text-[#1C1C1E]">
+            <span className="truncate">{tx.title}</span>
+            {tx.failed && <span className="shrink-0 rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-red-600">Failed</span>}
           </p>
           <p className="truncate text-xs text-[#8A90A8]">
             {tx.detail}{tx.detail ? ' · ' : ''}{date}
           </p>
+          {longAmount && tx.amountLabel && (
+            <p className={`mt-0.5 text-[13px] font-bold tabular-nums sm:hidden ${amountColor}`}>{tx.amountLabel}</p>
+          )}
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-2">
         {tx.amountLabel && (
-          <span className={`text-right text-sm font-bold ${tx.amountDir === 'in' ? 'text-green-600' : 'text-[#1C1C1E]'}`}>
+          <span className={`text-right text-sm font-bold tabular-nums ${amountColor} ${longAmount ? 'hidden sm:block' : ''}`}>
             {tx.amountLabel}
           </span>
         )}
@@ -237,7 +245,7 @@ function TxRow({ tx }: { tx: Row }) {
           href={`${ARC_EXPLORER}/tx/${tx.hash}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-[#D1D5DB] hover:text-[#3B82F6] transition-colors"
+          className="text-[#D1D5DB] transition-colors hover:text-[#3B82F6]"
           aria-label="View on explorer"
         >
           <ExternalLink className="h-3.5 w-3.5" />
