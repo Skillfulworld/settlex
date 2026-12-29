@@ -43,7 +43,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${spaceGrotesk.variable} ${dmSans.variable}`}>
-      <body className="antialiased selection:bg-[var(--md-sys-color-primary-container)]">
+      <body className="antialiased selection:bg-[#F9A8D4] selection:text-[#16334F]">
         <RootLayoutContent>{children}</RootLayoutContent>
       </body>
     </html>

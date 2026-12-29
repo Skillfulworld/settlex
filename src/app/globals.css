@@ -31,6 +31,16 @@
     --md-sys-color-inverse-on-surface: #FFFFFF;
   }
 
+  /* Text selection: a clear pink band with dark text, readable on every surface */
+  ::selection {
+    background-color: #F9A8D4;
+    color: #16334F;
+  }
+  ::-moz-selection {
+    background-color: #F9A8D4;
+    color: #16334F;
+  }
+
   body {
     background-color: var(--md-sys-color-background);
     color: var(--md-sys-color-on-background);
