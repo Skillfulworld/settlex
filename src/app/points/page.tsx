@@ -18,11 +18,16 @@ export default function PointsPage() {
     total, streak, weeklyDays, isCheckInAvailable, cycleDay, todayPoints,
     completedWeeklyDays, grandPrizeProgress, checkInStatus, doCheckIn, isLoading,
     doClaimContactTask, doClaimServerTask, doClaimTwitterTask, doClaimReferral,
-    taskStatus, taskError, hasBeenReferred, referralCount,
-  } = usePoints();
+    taskStatus, taskError, hasBeenReferred, referralCount, refresh } = usePoints();
   const { walletAddress, isConnected } = useWallet();
   const { sessionToken, signIn, isSigningIn } = useAuth();
   const tasks = useTaskStatus();
+  const [refreshing, setRefreshing] = useState(false);
+  const handleRefresh = async () => {
+    if (refreshing) return;
+    setRefreshing(true);
+    try { await Promise.all([refresh(), tasks.refresh(true)]); } finally { setRefreshing(false); }
+  };
 
   // ── X task (manual review): visited / submitted, per wallet and day ──────────
   const todayKey = new Date().toISOString().slice(0, 10);
@@ -124,7 +129,7 @@ export default function PointsPage() {
       <div className="w-full bg-[#F6F5FF] lg:grid lg:h-[calc(100dvh-65px)] lg:grid-cols-2">
         {/* Left: your progress (on phones the tasks follow the check-in) */}
         <div className="space-y-4 px-4 pb-28 pt-5 lg:overflow-y-auto lg:border-r lg:border-[#E7E5F6] lg:px-6 lg:pb-8">
-          <PointsHero total={total} streak={streak} todayPoints={todayPoints} canCheckIn={isCheckInAvailable} loading={isLoading && total === 0} />
+          <PointsHero total={total} streak={streak} todayPoints={todayPoints} canCheckIn={isCheckInAvailable} loading={isLoading && total === 0} onRefresh={isConnected ? () => void handleRefresh() : undefined} refreshing={refreshing} />
           <WeeklyCheckIn
             weeklyDays={weeklyDays} cycleDay={cycleDay} canCheckIn={isCheckInAvailable} completed={completedWeeklyDays}
             todayPoints={todayPoints} status={checkInStatus} loading={isLoading} onCheckIn={() => void doCheckIn()}

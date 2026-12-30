@@ -2,21 +2,34 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Check, CheckCircle2, Copy, Flame, History, Link2, Loader2, Trophy, Users } from 'lucide-react';
+import { Check, CheckCircle2, Copy, Flame, History, Link2, Loader2, Trophy, Users, RefreshCw } from 'lucide-react';
 import { WEEKLY_REWARDS, GRAND_PRIZE_30, GRAND_PRIZE_STREAK } from '@/hooks/usePoints';
 
 const display = { fontFamily: 'var(--font-display, inherit)' } as const;
 const card = 'rounded-[28px] border border-[#E7E5F6] bg-white p-5 shadow-[0_8px_24px_rgba(79,70,229,0.07)]';
 
 /** Total points and streak, on the same navy-to-violet as the rest of the app, with the SettleX shapes. */
-export function PointsHero({ total, streak, todayPoints, canCheckIn, loading }: {
+export function PointsHero({ total, streak, todayPoints, canCheckIn, loading, onRefresh, refreshing = false }: {
   total: number; streak: number; todayPoints: number; canCheckIn: boolean; loading: boolean;
+  onRefresh?: () => void; refreshing?: boolean;
 }) {
   return (
     <section className="relative overflow-hidden rounded-[32px] bg-gradient-to-br from-[#16334F] via-[#26357F] to-[#5B4DE0] p-6 text-white shadow-[0_16px_40px_rgba(38,53,127,0.35)]" aria-label="Your points">
       <span aria-hidden className="pointer-events-none absolute -right-6 -top-6 h-28 w-28 rounded-full bg-[#FF8FB8]/35" />
       <span aria-hidden className="pointer-events-none absolute right-10 top-24 h-10 w-10 rotate-12 rounded-xl bg-[#FFD66B]/35" />
       <span aria-hidden className="pointer-events-none absolute -bottom-5 right-24 h-16 w-16 rounded-full border-[6px] border-[#7EE2C0]/35" />
+      {onRefresh && (
+        <button
+          type="button"
+          onClick={onRefresh}
+          disabled={refreshing}
+          aria-label={refreshing ? 'Refreshing your points' : 'Refresh your points'}
+          title="Refresh"
+          className="absolute right-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur transition hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 disabled:opacity-70"
+        >
+          <RefreshCw size={18} aria-hidden className={refreshing ? 'animate-spin motion-reduce:animate-none' : ''} />
+        </button>
+      )}
       <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/70">Your points</p>
       <p className="mt-1 flex items-end gap-2 tabular-nums" style={display}>
         <span className="text-[54px] font-bold leading-none tracking-[-0.03em]" data-testid="total-points">

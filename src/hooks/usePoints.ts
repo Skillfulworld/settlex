@@ -10,9 +10,10 @@
  * USDC:     0x3600000000000000000000000000000000000000 (Arc Mainnet, 6 decimals)
  */
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useWallet } from '@/context/WalletContext';
 import { withAttribution } from '@/lib/attribution';
+import { POINTS_CHANGED_EVENT, announcePointsChanged } from '@/lib/taskProgress';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -235,8 +236,11 @@ export function usePoints() {
     (chainId.toLowerCase() === '0x13b2' || chainId === '5042');
 
   // Load on-chain state when wallet connects
+  const lastReadAt = useRef(0);
+  const instanceId = useRef(Math.random().toString(36).slice(2));
   const refresh = useCallback(async () => {
     if (!walletAddress) return;
+    lastReadAt.current = Date.now();
     setIsLoading(true);
     try {
       const [rec, canCI, referred, refCount] = await Promise.all([
@@ -268,6 +272,48 @@ export function usePoints() {
       await new Promise(r => setTimeout(r, 700));
     }
     await refresh();
+    // Let every other screen (Points page, header, Penny) pick up the new total too.
+    announcePointsChanged(instanceId.current);
+  }, [walletAddress, refresh]);
+
+  // Keep this screen in step with changes made elsewhere (for example a check-in through Penny),
+  // and re-read when the tab comes back into view.
+  const totalRef = useRef(0);
+  totalRef.current = record?.totalPoints ?? 0;
+  useEffect(() => {
+    if (!walletAddress) return;
+    let busy = false;
+    const catchUp = async () => {
+      if (busy) return;
+      busy = true;
+      const before = totalRef.current;
+      try {
+        for (let i = 0; i < 6; i++) {
+          try {
+            const rec = await readUserRecord(walletAddress);
+            setRecord(rec);
+            if (rec.totalPoints !== before) break;
+          } catch { /* try again */ }
+          await new Promise(r => setTimeout(r, 700));
+        }
+        await refresh();
+      } finally { busy = false; }
+    };
+    const onChanged = (e: Event) => {
+      if ((e as CustomEvent).detail?.source === instanceId.current) return;
+      void catchUp();
+    };
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && Date.now() - lastReadAt.current > 20_000) void refresh();
+    };
+    window.addEventListener(POINTS_CHANGED_EVENT, onChanged);
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onVisible);
+    return () => {
+      window.removeEventListener(POINTS_CHANGED_EVENT, onChanged);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onVisible);
+    };
   }, [walletAddress, refresh]);
 
   useEffect(() => {

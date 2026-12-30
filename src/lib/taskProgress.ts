@@ -2,6 +2,7 @@
  * Browser-side helpers for daily tasks (the server and the points contract are the source of truth).
  */
 export const ACTIVITY_EVENT = 'settlex:activity-recorded';   // detail: { kind, hash } once the server has verified a transaction
+export const POINTS_CHANGED_EVENT = 'settlex:points-changed'; // a points total changed (check-in, claim). detail: { source }
 export const CONTACT_SAVED_EVENT = 'settlex:contact-saved';  // a new contact with a wallet address was saved
 
 export type TaskId = 'TASK_CONTACT' | 'TASK_SWAP' | 'TASK_SEND';
@@ -44,4 +45,9 @@ export async function fetchTaskStatus(token: string | null, discover = false, do
     if (!res.ok) return null;
     return (await res.json()) as TaskStatus;
   } catch { return null; }
+}
+
+/** Tell every screen that this wallet's points just changed, so they re-read the contract. */
+export function announcePointsChanged(source = 'app'): void {
+  try { window.dispatchEvent(new CustomEvent(POINTS_CHANGED_EVENT, { detail: { source } })); } catch { /* ignore */ }
 }

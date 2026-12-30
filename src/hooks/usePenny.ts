@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { announcePointsChanged } from '@/lib/taskProgress';
 import { useWallet, isArcMainnetChainId } from '@/context/WalletContext';
 import { useAuth } from '@/context/AuthContext';
 import { useContacts } from '@/context/ContactContext';
@@ -489,9 +490,17 @@ export function usePenny(mode: PennyMode = 'app') {
     updateCheckIn(id, { status: 'confirming', error: undefined });
     try {
       await ensureArc();
+      const before = pointsCache.current?.data.record.totalPoints ?? 0;
       const { txHash } = await executeCheckIn({ provider: walletProvider, account: walletAddress, onProgress: (p) => updateCheckIn(id, { status: p }) });
       updateCheckIn(id, { status: 'success', txHash });
-      const fresh = await getPoints(true);
+      // A node can briefly return the old total, so read until the new one appears.
+      let fresh = await getPoints(true);
+      for (let i = 0; i < 5 && fresh && fresh.record.totalPoints <= before; i++) {
+        await new Promise((r) => setTimeout(r, 700));
+        fresh = await getPoints(true);
+      }
+      // Tell the Points page and the header so they update without a reload.
+      announcePointsChanged('penny');
       const earned = card.reward + card.bonus;
       say(`Checked in! You earned ${earned} points.${fresh ? ` You're now at ${fresh.record.totalPoints} points with a ${fresh.record.streak}-day streak.` : ''}`);
     } catch (err) {
