@@ -129,7 +129,7 @@ export default function PointsPage() {
       <div className="w-full bg-[#F6F5FF] lg:grid lg:h-[calc(100dvh-65px)] lg:grid-cols-2">
         {/* Left: your progress (on phones the tasks follow the check-in) */}
         <div className="space-y-4 px-4 pb-28 pt-5 lg:overflow-y-auto lg:border-r lg:border-[#E7E5F6] lg:px-6 lg:pb-8">
-          <PointsHero total={total} streak={streak} todayPoints={todayPoints} canCheckIn={isCheckInAvailable} loading={isLoading && total === 0} onRefresh={isConnected ? () => void handleRefresh() : undefined} refreshing={refreshing} />
+          <PointsHero total={total} streak={streak} todayPoints={todayPoints} canCheckIn={isCheckInAvailable} loading={isLoading && total === 0} onRefresh={isConnected ? () => void handleRefresh() : undefined} refreshing={refreshing} historyHref="/points/history" />
           <WeeklyCheckIn
             weeklyDays={weeklyDays} cycleDay={cycleDay} canCheckIn={isCheckInAvailable} completed={completedWeeklyDays}
             todayPoints={todayPoints} status={checkInStatus} loading={isLoading} onCheckIn={() => void doCheckIn()}

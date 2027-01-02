@@ -9,9 +9,9 @@ const display = { fontFamily: 'var(--font-display, inherit)' } as const;
 const card = 'rounded-[28px] border border-[#E7E5F6] bg-white p-5 shadow-[0_8px_24px_rgba(79,70,229,0.07)]';
 
 /** Total points and streak, on the same navy-to-violet as the rest of the app, with the SettleX shapes. */
-export function PointsHero({ total, streak, todayPoints, canCheckIn, loading, onRefresh, refreshing = false }: {
+export function PointsHero({ total, streak, todayPoints, canCheckIn, loading, onRefresh, refreshing = false, historyHref }: {
   total: number; streak: number; todayPoints: number; canCheckIn: boolean; loading: boolean;
-  onRefresh?: () => void; refreshing?: boolean;
+  onRefresh?: () => void; refreshing?: boolean; historyHref?: string;
 }) {
   return (
     <section className="relative overflow-hidden rounded-[32px] bg-gradient-to-br from-[#16334F] via-[#26357F] to-[#5B4DE0] p-6 text-white shadow-[0_16px_40px_rgba(38,53,127,0.35)]" aria-label="Your points">
@@ -44,6 +44,11 @@ export function PointsHero({ total, streak, todayPoints, canCheckIn, loading, on
         <span className="flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-[12px] font-semibold backdrop-blur">
           {canCheckIn ? <>Check in for <span className="tabular-nums">+{todayPoints}</span> pts</> : <><CheckCircle2 size={14} className="text-[#7EE2C0]" aria-hidden /> Checked in today</>}
         </span>
+        {historyHref && (
+          <Link href={historyHref} className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[12px] font-bold text-[#26357F] shadow-sm transition hover:bg-[#FFE3EE] hover:text-[#B4236B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80">
+            <History size={14} aria-hidden /> Points history
+          </Link>
+        )}
       </div>
     </section>
   );
@@ -169,11 +174,11 @@ export function ReferralCard({ link, count }: { link: string; count: number }) {
 
 export function HistoryCard() {
   return (
-    <Link href="/transactions" className="flex items-center gap-3 rounded-[28px] border border-[#E7E5F6] bg-white p-4 shadow-[0_6px_18px_rgba(79,70,229,0.06)] transition-colors hover:bg-[#F6F5FF]">
+    <Link href="/points/history" className="flex items-center gap-3 rounded-[28px] border border-[#E7E5F6] bg-white p-4 shadow-[0_6px_18px_rgba(79,70,229,0.06)] transition-colors hover:bg-[#F6F5FF]">
       <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#EEF0FF] text-[#4F46E5]"><History size={22} aria-hidden /></span>
       <span className="flex-1">
-        <span className="block text-[15px] font-semibold text-[#111827]" style={display}>On-chain history</span>
-        <span className="block text-[12px] text-[#5A6178]">Every check-in and claim lives on Arc. See it in Activity.</span>
+        <span className="block text-[15px] font-semibold text-[#111827]" style={display}>Points history</span>
+        <span className="block text-[12px] text-[#5A6178]">See every check-in, task and bonus you earned, and how.</span>
       </span>
     </Link>
   );
